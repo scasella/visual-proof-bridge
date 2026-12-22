@@ -39,10 +39,10 @@
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
     /* ---------- The motion plate ---------- */
-    .motion { position: relative; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+    .motion { --edge: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter))); position: relative; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
     .plate-stage { position: relative; height: clamp(400px, 46vh, 560px); overflow: hidden; }
     .plate-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .plate-heads { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--gutter); border-bottom: 1px solid var(--line); font-size: 14.5px; }
+    .plate-heads { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--edge); border-bottom: 1px solid var(--line); font-size: 14.5px; }
     .plate-heads b { font-weight: 660; }
     .plate-heads > span { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
     .plate-heads > span:last-child { text-align: right; justify-content: flex-end; }
@@ -50,7 +50,7 @@
     .ink-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
     .ink-dot.eye { background: var(--eye); } .ink-dot.math { background: var(--math); }
 
-    .lane-label { position: absolute; left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; font-size: 14px; line-height: 1.35; }
+    .lane-label { position: absolute; left: var(--edge); right: var(--edge); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; font-size: 14px; line-height: 1.35; }
     .lane-label > * { background: color-mix(in srgb, var(--bg) 86%, transparent); padding: 3px 8px; margin: 0 -8px; border-radius: var(--r); }
     .lane-label b { font-weight: 640; }
     .lane-label .verdict { text-align: right; font-weight: 640; transition: opacity .3s; }
@@ -75,7 +75,7 @@
     .gate:focus-visible { outline: none; }
     .gate:focus-visible .grip { outline: 2px solid var(--accent-ink); outline-offset: 7px; }
     .gate svg { width: 22px; height: 22px; }
-    .plate-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; padding: 11px var(--gutter); font-size: 13.5px; color: var(--muted); }
+    .plate-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; padding: 11px var(--edge); font-size: 13.5px; color: var(--muted); }
     .plate-cap > p { max-width: 92ch; }
     .linkish { border: 0; text-align: left; background: none; padding: 0; color: var(--accent-ink); font-weight: 560; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
 

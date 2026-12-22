@@ -73,7 +73,10 @@
     @media (max-width: 620px) {
       /* Only the play row stays pinned on a phone; the choices above it scroll away. */
       .controls { gap: 8px 14px; top: -88px; }
-      .transport { flex-basis: 100%; order: 9; }
+      .transport { flex-basis: 100%; order: 9; gap: 8px; }
+      /* give the time slider the room */
+      #btn-slow .long { display: none; } #btn-slow { min-width: 40px; padding: 0 8px; } #btn-play { min-width: 66px; }
+      #val-time { min-width: 86px; font-size: 13px; }
       .bench { grid-template-columns: 1fr; grid-template-rows: none; border-left: 0; border-right: 0; border-radius: 0; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
       .arm-card { grid-row: auto; grid-template-rows: none; border-left: 0; }
       .meters { grid-row: auto; grid-template-rows: none; }
@@ -108,7 +111,7 @@
     <section class="controls" aria-label="Controls for all four walkers">
       <div class="transport">
         <button id="btn-play" type="button" class="btn-primary" aria-label="Play or pause all four walkers">Pause</button>
-        <button id="btn-slow" type="button" class="btn" aria-pressed="false" title="Half speed">½ speed</button>
+        <button id="btn-slow" type="button" class="btn" aria-pressed="false" aria-label="Half speed" title="Half speed">½<span class="long"> speed</span></button>
         <input id="sl-time" type="range" min="0" max="2.00" step="0.01" value="0.25" aria-label="Time within one stride, in seconds" />
         <span id="val-time" class="num">0.25s / 2.00s</span>
       </div>

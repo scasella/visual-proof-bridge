@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Enrich data/teff_gate_witness_bundle.json and data/stale_momentum_witness_bundle.json
-with exact verified 25x25 `surface_grid` matrices so they open directly in the zero-code
+with exact verified `surface_grid` matrices (25x25 and 37x25) so they open directly in the zero-code
 Universal Bundle Viewer (demos/bundle_viewer.html) with 0 bound violations, then refresh the
 copies embedded in that page.
 
@@ -95,10 +95,11 @@ def enrich_stale_momentum():
             "hidden_axes": ["curvature_schedule_alpha_t", "joint_alpha_tau_schedule", "delay_schedule_tau_t"],
             "summary": " ".join(details),
         }
-    # 25x25, packed where the surface folds (alpha <= 1/4) and passing through every pinned witness.
-    xs = [round(0.01 + 0.016 * i, 6) for i in range(16)] + [0.35, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5]
+    # Every row has a column exactly on the fold alpha = (1 - beta)^2 / 4, so the valley floor runs from grid point to
+    # grid point and is drawn as sharp as it is. The grid also passes through every pinned witness.
     ys = sorted([0.025, 0.075, 0.925, 0.97, 0.99] + [round(0.05 * j, 6) for j in range(20)])
-    assert len(xs) == len(ys) == 25
+    xs = sorted(round((1.0 - beta) ** 2 / 4.0, 10) for beta in ys) + [0.3, 0.35, 0.4, 0.5, 0.6, 0.75, 0.9, 1.05, 1.2, 1.3, 1.4, 1.5]
+    assert (len(xs), len(ys)) == (37, 25)
     assert all(p["coords"]["alpha"] in xs and p["coords"]["beta"] in ys for p in b["pinned_witnesses"])
     exact_grid, ub_grid, lb_grid, base_grid = [], [], [], []
     for beta in ys:
@@ -129,7 +130,7 @@ def enrich_stale_momentum():
     errs = vb.validate_bundle(b)
     assert not errs, f"stale_momentum bundle invalid: {errs}"
     dst.write_text(json.dumps(b, indent=2) + "\n")
-    print(f"Enriched & validated {dst.name} (25x25 grid, 0 violations)")
+    print(f"Enriched & validated {dst.name} (37x25 grid, 0 violations)")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
 .seal-side { display: grid; justify-items: end; gap: 3px; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: right; }
 .seal-side .seal { justify-content: flex-end; }
 .seal-side b { color: var(--fg); font-weight: 600; }
-@media (max-width: 760px) { .seal-side { justify-items: start; text-align: left; margin-top: 6px; } .seal-side .seal { justify-content: flex-start; } }
+@media (max-width: 1040px) { .tool-head { grid-template-columns: 1fr; } .seal-side { justify-items: start; text-align: left; margin-top: 6px; } .seal-side .seal { justify-content: flex-start; } }
 
 /* ---------- Guided tour: three steps on a rail, one paragraph, one way forward ---------- */
 .tour { margin-bottom: 18px; }

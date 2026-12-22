@@ -270,23 +270,43 @@
 
       // ---- scene
       const list = [], late = [], notes = [], solid = [];
+      let faces = null;
+      /** Is there surface nearer than `far` at this point of the screen? */
+      const covered = (x, y, far) => {
+        faces ??= list.filter(f => f.poly).map(({ poly }) => ({ poly, x0: Math.min(...poly.map(p => p.x)), x1: Math.max(...poly.map(p => p.x)), y0: Math.min(...poly.map(p => p.y)), y1: Math.max(...poly.map(p => p.y)) }));
+        return faces.some(f => {
+          if (x < f.x0 || x > f.x1 || y < f.y0 || y > f.y1) return false;
+          const o = f.poly[0];
+          for (let k = 1; k + 1 < f.poly.length; k++) {
+            const a = f.poly[k], b = f.poly[k + 1], det = (a.x - o.x) * (b.y - o.y) - (b.x - o.x) * (a.y - o.y);
+            if (Math.abs(det) < 1e-9) continue;
+            const u = ((x - o.x) * (b.y - o.y) - (b.x - o.x) * (y - o.y)) / det, v = ((a.x - o.x) * (y - o.y) - (x - o.x) * (a.y - o.y)) / det;
+            if (u >= 0 && v >= 0 && u + v <= 1) return o.far + u * (a.far - o.far) + v * (b.far - o.far) < far;
+          }
+          return false;
+        });
+      };
       const scene = {
         ctx, w, h, P, at, flat, small,
         /**
          * Solid surface over lattices xs, ys. sign(i, j) > 0 picks `pos`, otherwise `neg`, and the edge between them is cut
          * exactly. xs may also be one array per row, to line the lattice up with a crease. For more than two outcomes pass bands: [{ sign, color }], first match wins, with `neg` for what is left.
+         * fold(i, j), if given, says how a cell creases: 1 along its rising diagonal, -1 along the falling one, 0 not at all.
          */
-        sheet(xs, ys, z, { sign, pos, neg = pos, bands = sign ? [{ sign, color: pos }] : [], alpha = 1, mesh = 5, bias = 0 }) {
+        sheet(xs, ys, z, { sign, pos, neg = pos, bands = sign ? [{ sign, color: pos }] : [], alpha = 1, mesh = 5, bias = 0, fold }) {
           const row = Array.isArray(xs[0]) ? xs : ys.map(() => xs), nx = row[0].length - 1, ny = ys.length - 1, V = [];
           for (let j = 0; j <= ny; j++) { const r = []; for (let i = 0; i <= nx; i++) { const p = world(row[j][i], ys[j], z(i, j)), q = pw(p); r.push({ w: p, x: q.x, y: q.y, far: q.far, s: bands.map(b => b.sign(i, j)) }); } V.push(r); }
-          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-            const c = [V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]];
-            const d = (p, q) => [0, 1, 2].map(k => q.w[k] - p.w[k]), u = d(c[0], c[2]), v = d(c[1], c[3]);
+          const face = c => {
+            const d = (p, q) => [0, 1, 2].map(k => q.w[k] - p.w[k]), u = d(c[0], c[2]), v = d(c[1], c[3] || c[0]);
             const nX = u[1] * v[2] - u[2] * v[1], nY = u[2] * v[0] - u[0] * v[2], nZ = u[0] * v[1] - u[1] * v[0], nl = Math.hypot(nX, nY, nZ) || 1;
-            const lit = clamp((nX * LIGHT[0] + nY * LIGHT[1] + nZ * LIGHT[2]) / nl, 0, 1), far = (c[0].far + c[1].far + c[2].far + c[3].far) / 4 + bias;
+            const lit = clamp((nX * LIGHT[0] + nY * LIGHT[1] + nZ * LIGHT[2]) / nl, 0, 1), far = c.reduce((a, p) => a + p.far, 0) / c.length + bias;
             let rest = c;
             bands.forEach((band, k) => { const [a, b] = split(rest, k); if (a.length > 2) list.push({ far, poly: a, fill: shade(band.color, lit, alpha, P) }); rest = b; });
             if (rest.length > 2) list.push({ far, poly: rest, fill: shade(neg, lit, alpha, P) });
+          };
+          for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+            const c = [V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]], f = fold ? fold(i, j) : 0;
+            if (!f) face(c); else for (const t of f > 0 ? [[0, 1, 2], [0, 2, 3]] : [[0, 1, 3], [1, 2, 3]]) face(t.map(k => c[k]));
           }
           if (mesh) {
             const ink = P.dark ? 'rgba(255,255,255,.17)' : 'rgba(9,20,26,.2)';
@@ -311,6 +331,20 @@
         curve(pts, { color, width = 2.4, alpha = 1, bias = -.03, dash }) {
           const q = pts.map(p => at(...p));
           for (let i = 0; i + 1 < q.length; i++) if (!dash || i % (dash[0] + dash[1]) < dash[0]) list.push(segment(q[i], q[i + 1], color, width, bias, alpha));
+        },
+        /**
+         * Short pieces of line lying on the surface, each [[a, b, c], [a, b, c]]. A piece is drawn on top unless the surface
+         * really is in front of its middle, so cells next to it can't nibble at the line and nothing shows through a thin fold.
+         */
+        trace(pieces, { color, width = 1.7, slack = .012 }) {
+          late.push(() => {
+            ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.setLineDash([]); ctx.beginPath();
+            for (const [p, q] of pieces) {
+              const a = at(...p), b = at(...q), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+              if (!covered(x, y, (a.far + b.far) / 2 - slack)) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+            }
+            ctx.stroke();
+          });
         },
         /** Drawn after everything else, never hidden. fn receives the 2D context. */
         over(fn) { late.push(fn); },
@@ -368,7 +402,7 @@
     poly.forEach((p, e) => {
       const q = poly[(e + 1) % poly.length], u = p.s[k], v = q.s[k];
       (u > 0 ? a : b).push(p);
-      if ((u > 0) !== (v > 0)) { const t = u / (u - v), r = { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), s: p.s.map((m, i) => lerp(m, q.s[i], t)) }; a.push(r); b.push(r); }
+      if ((u > 0) !== (v > 0)) { const t = u / (u - v), r = { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), far: lerp(p.far, q.far, t), s: p.s.map((m, i) => lerp(m, q.s[i], t)) }; a.push(r); b.push(r); }
     });
     return [a, b];
   }

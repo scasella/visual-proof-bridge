@@ -215,7 +215,7 @@ visual-proof-bridge/
 ├── data/
 │   ├── qwen35_deltanet_witness_bundle.json # Verified Qwen3.5-0.8B measurements + r0 gate backtest
 │   ├── teff_gate_witness_bundle.json      # Verified energy-weighted safe-basin theorem + 25x25 surface_grid
-│   └── stale_momentum_witness_bundle.json # Verified stale heavy-ball proof + 25x25 surface_grid
+│   └── stale_momentum_witness_bundle.json # Verified stale heavy-ball proof + 37x25 surface_grid
 ├── demos/
 │   ├── index.html                         # Front page
 │   ├── walker_compare.html                # Four walkers in step + live balance and phantom-push traces
@@ -229,7 +229,7 @@ visual-proof-bridge/
     ├── verify_all.py                      # Anti-mutation parity, pixel-parity (B & D), WCAG, mobile & UX gate
     ├── measure_walkers.py                 # Unified 48-frame kinematic + 13-segment Newtonian verifier
     ├── measure_qwen35_deltanet.py         # Self-contained CPU script reproducing Qwen3.5 + r0_gate_backtest
-    ├── enrich_sample_bundles.py           # Deterministic 25x25 surface_grid generator for sample bundles
+    ├── enrich_sample_bundles.py           # Deterministic surface_grid generator for sample bundles
     ├── generate_walker_hooks.py           # Retakes every README and front-page picture from the live demos
     ├── arm_d_pilot/                       # Newtonian 13-segment ZMP/GRF verifier + Arm D solver report
     ├── multilayer_drift_pilot/            # Multi-layer drift certificate B_n + 1,728-head Qwen3.5 Pareto backtest
