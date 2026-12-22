@@ -2,6 +2,8 @@
 
 **AI models shine when they can check their own math. Humans judge fastest with their eyes. This open-source toolkit connects both—model-agnostic, zero-install demos, and drop-in JSON verification.**
 
+**[▶ Open Live Interactive Playground](https://scasella.github.io/visual-proof-bridge/)** · [4-Arm Walker Demo](https://scasella.github.io/visual-proof-bridge/demos/walker_compare.html) · [DeltaNet Proof Explorer](https://scasella.github.io/visual-proof-bridge/demos/witness_rig.html) · [Universal Proof Bundle Viewer](https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html)
+
 ---
 
 ## See It in 5 Seconds
