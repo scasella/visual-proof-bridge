@@ -66,28 +66,40 @@ def themed(stem: str, theme: str) -> Path:
     return ASSETS / (f"{stem}.png" if theme == "light" else f"{stem}-dark.png")
 
 
+HERO = ".mast, .hero-row, .plate-cap, .grip-row, .gate .grip { display: none !important; }"
+TOO_SOFT = "() => { __home.setGrip(.6); __home.setDivider(.5); __home.setTime(1.75); }"  # a grip that looks fine and would drop the cup
+
+
 def banner(theme: str) -> None:
-    css = """.masthead, .hero-row, .plate-cap, .gate .grip { display: none !important; }
-      .hero-copy { padding: 34px 32px 26px; } .plate-stage { height: 372px; }"""
+    css = HERO + " .hero-copy { padding: 34px 32px 26px !important; } .hero .plate-stage { height: 372px; }"
     with Camera("index.html", theme, 980, 900, 2, css) as cam:
-        cam.page.evaluate("() => { __home.setDivider(.5); __home.setTime(5.75); }")  # both walkers mid-stride and clear of the divider
+        cam.page.evaluate(TOO_SOFT)
         cam.page.wait_for_timeout(200)
-        save_png(cam.shoot(".hero", ".motion", full_width=True), themed("banner", theme))
+        save_png(cam.shoot(".hero", ".plate-stage", full_width=True), themed("banner", theme))
 
 
 def social() -> None:
     """The card shown when someone shares a link to the site."""
-    css = """.masthead, .hero-row, .plate-cap, .gate .grip { display: none !important; }
-      .hero-copy { padding: 26px 32px 20px; } .hero h1 { font-size: 57px !important; } .plate-stage { height: 318px; }"""
+    css = HERO + " .hero-copy { padding: 26px 32px 20px !important; } .hero h1 { font-size: 62px !important; } .hero .plate-stage { height: 330px; }"
     with Camera("index.html", "light", 1000, 900, 1.2, css) as cam:
-        cam.page.evaluate("() => { __home.setDivider(.5); __home.setTime(5.75); }")
+        cam.page.evaluate(TOO_SOFT)
         cam.page.wait_for_timeout(200)
-        img = cam.shoot(".hero", ".motion", full_width=True)
+        img = cam.shoot(".hero", ".plate-stage", full_width=True)
         assert img.height >= 630, "social card is shorter than its crop"
         save_png(img.crop((0, 0, 1200, 630)), ASSETS / "social.png")
 
 
-FOUR_UP = """.masthead, .controls, .tool-head, .notes { display: none !important; }
+def example(theme: str) -> None:
+    """The login limiter: ten tries around the minute, and the map of every timing."""
+    css = """.mast { display: none !important; } .case-check { width: 860px; padding: 10px 22px; background: var(--bg); } .case-check > :not(#burst-say, #burst, #timings) { display: none !important; }
+      #burst-say { margin: 0 0 6px !important; } #timings { height: 330px !important; }"""
+    with Camera("index.html", theme, 1440, 1000, 2, css) as cam:
+        cam.page.evaluate("() => { __home.setVersion('first'); __home.setBurst(59, 2); }")
+        cam.page.wait_for_timeout(200)
+        save_png(cam.shoot(".case-check"), themed("hook_login_limiter", theme))
+
+
+FOUR_UP = """.mast, .motion, .controls, .tool-head, .notes { display: none !important; }
   main.wrap { padding: 0 !important; margin: 0 !important; max-width: none !important; }
   .bench { margin: 0 !important; border-radius: 0; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: repeat(9, auto) !important; }
   .arm-card { border-left: 1px solid var(--line) !important; } .arm-card:first-child { border-left: 0 !important; }
@@ -119,7 +131,7 @@ def walker_gif() -> None:
 
 def walker_sheet(theme: str) -> None:
     css = FOUR_UP + " .stage-wrap { height: 350px !important; }"
-    with Camera("walker_compare.html", theme, 1100, 900, 1.7, css) as cam:
+    with Camera("walker_compare.html", theme, 1240, 900, 1.5, css) as cam:
         cam.page.evaluate("() => { __walkerDebug.setPlaying(false); __walkerDebug.setTime(.62); }")
         cam.page.wait_for_timeout(200)
         save_png(cam.shoot("#walkers-grid"), themed("hook_walker_comparison", theme))
@@ -127,7 +139,7 @@ def walker_sheet(theme: str) -> None:
 
 def deltanet_sheet(theme: str) -> None:
     css = """.gap-grid { margin-top: 40px !important; grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr) !important; gap: 24px 40px !important; }
-      .maps { gap: 22px !important; } .gap-text .seg { display: none; } .masthead { position: static !important; }"""
+      .maps { gap: 22px !important; } .gap-text .seg { display: none; } .mast { position: static !important; }"""
     with Camera("index.html", theme, 1000, 900, 1.75, css) as cam:
         save_png(cam.shoot(".maps", ".gap-grid", pad=30), themed("hook_witness_rig", theme))
 
@@ -135,7 +147,7 @@ def deltanet_sheet(theme: str) -> None:
 def plates(theme: str) -> None:
     """Contact-sheet thumbnails for the front page."""
     css = """.cv-3d { width: 480px !important; height: 300px !important; flex: none !important; }"""
-    jobs = [("momentum", "stale_momentum_rig.html", "__rigStep(1)"), ("viewer", "bundle_viewer.html", "__bundleViewer.loadSample('teff_gate')")]
+    jobs = [("momentum", "stale_momentum_rig.html", "__rigStep(1)"), ("viewer", "bundle_viewer.html", "__bundleViewer.loadSample('login_limiter')")]
     for stem, page_name, js in jobs:
         with Camera(page_name, theme, 1200, 1000, 2, css) as cam:
             cam.page.evaluate(f"() => {{ {js}; }}")
@@ -146,9 +158,9 @@ def plates(theme: str) -> None:
 
 
 def grasp_plate() -> None:
-    css = ".now { display: none; } .stage-wrap, #scene, #forces { width: 960px !important; height: 600px !important; } main.wrap { max-width: none !important; }"
+    css = ".now, .key { display: none !important; } .stage-wrap, #scene, #forces { width: 960px !important; height: 600px !important; } main.wrap { max-width: none !important; }"
     with Camera("robot_grasp.html", "dark", 1500, 1000, 1, css) as cam:
-        cam.page.evaluate("() => { const s = document.querySelector('input[type=range]'); s.value = 1.35; s.dispatchEvent(new Event('input')); }")
+        cam.page.evaluate("() => { const s = document.querySelector('#seek'); s.value = 1.35; s.dispatchEvent(new Event('input')); }")
         cam.page.wait_for_timeout(700)
         path = ASSETS / "plates" / "grasp.jpg"
         cam.shoot("#scene").save(path, quality=88, optimize=True)
@@ -159,6 +171,7 @@ JOBS = {
     "gif": [(walker_gif,)],
     "banner": [(banner, t) for t in THEMES] + [(social,)],
     "walkers": [(walker_sheet, t) for t in THEMES],
+    "example": [(example, t) for t in THEMES],
     "deltanet": [(deltanet_sheet, t) for t in THEMES],
     "plates": [(plates, t) for t in THEMES] + [(grasp_plate,)],
 }

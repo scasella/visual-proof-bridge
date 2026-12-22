@@ -187,7 +187,8 @@
 
   // ---------------------------------------------------------------- 2D frame
   /**
-   * Axes for a 2D panel. x and y are { lo, hi, ticks, title, fmt }. pad fixes where the plot area sits.
+   * Axes for a 2D panel. x and y are { lo, hi, ticks, title, fmt }. pad fixes where the plot area sits: with 40 or more
+   * at the bottom the x title gets a line of its own, with less it shares the line of ticks and any it would cover give way.
    * Returns { X, Y, box }.
    */
   function frame(ctx, w, h, pad, x, y, { grid = true } = {}) {
@@ -197,15 +198,14 @@
     ctx.lineWidth = 1; ctx.strokeStyle = P.line;
     if (grid) for (const v of y.ticks) { const yy = Math.round(Y(v)) + .5; ctx.beginPath(); ctx.moveTo(box.x, yy); ctx.lineTo(box.x + box.w, yy); ctx.stroke(); }
     for (const v of y.ticks) VPB.label(ctx, fy(v), box.x - 8, clamp(Y(v) + 4.5, 12, h - 4), { px: 12.5, align: 'right', color: P.muted });
-    // a tick label that would collide with the axis title gives way to it
-    const tw = x.title ? VPB.label(ctx, x.title, 0, 0, { px: 12.5, dry: true }) : 0, mid = box.x + box.w * (x.titleAt ?? .5);
+    const own = pad.b >= 40, tw = x.title ? VPB.label(ctx, x.title, 0, 0, { px: 12.5, dry: true }) : 0, mid = box.x + box.w * (x.titleAt ?? .5);
     for (const v of x.ticks) {
       const lx = X(v), s = fx(v), sw = VPB.label(ctx, s, 0, 0, { px: 12.5, dry: true });
-      if (x.title && Math.abs(lx - mid) < tw / 2 + sw / 2 + 8) continue;
+      if (x.title && !own && Math.abs(lx - mid) < tw / 2 + sw / 2 + 8) continue;
       const align = lx - sw / 2 < box.x ? 'left' : lx + sw / 2 > w - 2 ? 'right' : 'center';
       VPB.label(ctx, s, align === 'left' ? Math.max(lx, box.x) : align === 'right' ? Math.min(lx, w - 2) : lx, h - pad.b + 19, { px: 12.5, align, color: P.muted });
     }
-    if (x.title) VPB.label(ctx, x.title, mid, h - pad.b + 19, { px: 12.5, align: 'center', color: P.fg });
+    if (x.title) VPB.label(ctx, x.title, mid, h - pad.b + (own ? 38 : 19), { px: 12.5, align: 'center', color: P.fg });
     if (y.title) { ctx.save(); ctx.translate(12, Y(between(y.ticks, (y.lo + y.hi) / 2))); ctx.rotate(-Math.PI / 2); VPB.label(ctx, y.title, 0, 0, { px: 12.5, align: 'center', color: P.fg }); ctx.restore(); }
     return { X, Y, box };
   }
@@ -233,7 +233,9 @@
       const ctx = VPB.fit(canvas, w, h), P = palette();
       ctx.clearRect(0, 0, w, h);
       const small = w < 560, ins = small ? { l: 34, r: 30, t: 14, b: 48 } : inset;
-      const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch), D = 7.5;
+      const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+      // straight down, perspective would make tall parts lean over the map, so it fades out on the way up
+      const steep = clamp((view.pitch - .95) / .4, 0, 1), D = 7.5 / (1 - .985 * steep * steep * (3 - 2 * steep));
       // a wide frame gets a wider box, a phone gets a squarer one, so neither leaves the plot floating
       half[0] = clamp(half0[0] * ((w - ins.l - ins.r) / (h - ins.t - ins.b)) / 1.95, 1.12, half0[0]);
       const raw = (x, y, z) => {
@@ -368,7 +370,9 @@
       const put = (str, p, d, dist, o) => {
         const px = o.px || 12.5, tw = VPB.label(ctx, str, 0, 0, { px, w: o.w || 500, dry: true });
         let x = p.x + d[0] * (dist + tw * .5 * Math.abs(d[0])), y = p.y + d[1] * (dist + 5) + 4.5;
-        x = clamp(x, tw / 2 + 3, w - tw / 2 - 3); y = clamp(y, 13, h - 6);
+        const wide = x; x = clamp(x, tw / 2 + 3, w - tw / 2 - 3);
+        // a long axis name that would be pushed back over the plot gives way to its symbol
+        const sym = o.short && Math.abs(x - wide) > 8 && str.match(/\*[^*]+\*$/)?.[0]; if (sym && sym !== str) return put(sym, p, d, dist, o); y = clamp(y, 13, h - 6);
         const r = { x: x - tw / 2 - 2, y: y - px, w: tw + 4, h: px * 1.3 };
         if (rects.some(q => hit(r, q, 2))) return;
         VPB.label(ctx, str, x, y, { px, w: o.w || 500, align: 'center', color: o.color || P.muted });
@@ -379,7 +383,7 @@
         if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < 70) return;
         const m = pw(fixed(0)), title = pw(dir(fixed(0))), d = outward(m, title);
         const wide = Math.max(...axes[i].ticks.map(t => VPB.label(ctx, fmtTick(t), 0, 0, { px: 12.5, dry: true })));
-        put(axes[i].title, m, d, 24 + wide * Math.abs(d[0]) + (i === 2 ? 4 : 6), { px: small ? 13 : 14, w: 620, color: P.fg });
+        put(axes[i].title, m, d, 24 + wide * Math.abs(d[0]) + (i === 2 ? 4 : 6), { px: small ? 13 : 14, w: 620, color: P.fg, short: true });
         for (const t of axes[i].ticks) { const p = pw(fixed(W(t, i))); put(fmtTick(t), p, d, 7, {}); }
       };
       if (!(edgeOn && Math.abs(cy) < .3)) axis(0, v => [v, -backY * hy, -hz], p => [p[0], p[1] * 1.3, edgeOn ? p[2] - .3 : p[2]]);
@@ -428,7 +432,7 @@
         p.mode = 'orbit'; canvas.style.cursor = 'grabbing'; onGrab && onGrab();
         try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       }
-      view.yaw = p.yaw - dx * .0085; if (!p.touch) view.pitch = clamp(p.pitch + dy * .0075, .02, 1.5);
+      view.yaw = p.yaw - dx * .0085; if (!p.touch) view.pitch = clamp(p.pitch + dy * .0075, .02, Math.PI / 2);
       draw();
     });
     const end = tap => e => { if (!p || p.id !== e.pointerId) return; const was = p.mode; p = null; canvas.style.cursor = 'grab'; if (tap && was === 'wait' && onTap) { const r = canvas.getBoundingClientRect(); onTap(e.clientX - r.left, e.clientY - r.top); } };
@@ -438,7 +442,7 @@
       const k = { ArrowLeft: ['yaw', .1], ArrowRight: ['yaw', -.1], ArrowUp: ['pitch', .08], ArrowDown: ['pitch', -.08], '+': ['zoom', .1], '=': ['zoom', .1], '-': ['zoom', -.1] }[e.key];
       if (!k) return;
       e.preventDefault(); onGrab && onGrab();
-      view[k[0]] = k[0] === 'pitch' ? clamp(view.pitch + k[1], .02, 1.5) : k[0] === 'zoom' ? clamp(view.zoom + k[1], .7, 2.2) : view.yaw + k[1];
+      view[k[0]] = k[0] === 'pitch' ? clamp(view.pitch + k[1], .02, Math.PI / 2) : k[0] === 'zoom' ? clamp(view.zoom + k[1], .7, 2.2) : view.yaw + k[1];
       draw();
     });
   }

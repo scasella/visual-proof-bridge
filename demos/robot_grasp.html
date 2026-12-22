@@ -23,7 +23,7 @@
     .scene-bar .check { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; font-size: 13.5px; font-weight: 540; cursor: pointer; }
     .scene-bar .spacer { flex: 1 1 0; }
     #play { min-width: 78px; }
-    .key { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13.5px; color: var(--muted); }
+    .key { padding: 9px 18px; background: var(--stage); border-top: 1px solid var(--stage-line); display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13.5px; color: var(--stage-fg); }
     .key span { display: inline-flex; align-items: center; gap: 7px; }
 
     /* The time plot is the scrubber: phases, forces and playhead share one axis. */
@@ -36,10 +36,17 @@
     #plot { height: 214px; width: 100%; }
     .seek-row { padding: 0 16px 0 46px; }
 
-    .grip-say { margin-top: 13px; font-size: 14px; line-height: 1.55; color: var(--muted); }
-    .grip-say strong { color: var(--fg); }
+    .verdict-row:has(.grips) { align-items: center; }
+    .grips { flex: none; flex-wrap: nowrap; }
+    .grips > button { min-height: 44px; padding: 8px 16px; font-size: 14.5px; font-weight: 600; }
+    .grip-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px 32px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+    .grip-slide label { display: flex; justify-content: space-between; font-size: 14px; }
+    .grip-say { font-size: 15px; line-height: 1.5; }
+    @media (max-width: 720px) { .grip-bar { grid-template-columns: minmax(0, 1fr); } .grips { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; } .grips > button { padding: 8px 4px; } .grip-say { min-height: 4.5em; } }
     .bar-track .lim { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
-    @media (max-width: 720px) { .phases button { font-size: 0; } .phases button.on { font-size: 13px; overflow: visible; z-index: 1; } .phases button:nth-last-child(-n+3).on { direction: rtl; } .now b { font-size: 19px; } #plot { height: 190px; } .scene-bar .spacer { display: none; } }
+    /* too narrow for every step’s name: only the current one is spelled out */
+    .phases.tight button { font-size: 0; } .phases.tight button.on { font-size: 13px; overflow: visible; z-index: 1; } .phases.tight button:nth-last-child(-n+3).on { direction: rtl; }
+    @media (max-width: 720px) { .now b { font-size: 19px; } #plot { height: 190px; } .scene-bar .spacer { display: none; } }
   </style>
 </head>
 <body>
@@ -53,7 +60,7 @@
       </div>
       <div class="seal-side">
         <span class="seal"><span id="seal-dot" class="seal-dot" aria-hidden="true"></span><span id="seal-short" class="seal-short">Verified</span></span>
-        <span id="seal-text" class="num">0.00 mm gap, 73.8% friction, 5.40 N ≤ 12 N, 0.000 m/s² phantom push</span>
+        <span id="seal-text" class="num">0.00 mm gap, 73.8% friction, 5.40 N ≤ 12 N, 0.000 m/s² push from nowhere</span>
       </div>
     </div>
 
@@ -61,6 +68,7 @@
       <div class="col">
         <section class="panel stage o1" aria-label="The move">
           <div class="verdict-row">
+            <div class="seg grips" role="group" aria-label="How hard the pads squeeze"><button type="button" data-grip="0.6" aria-pressed="false">Too soft</button><button type="button" data-grip="1" aria-pressed="true">Just right</button><button type="button" data-grip="2.4" aria-pressed="false">Too hard</button></div>
             <span id="verdict" class="badge badge-ok">Holds, and gently</span>
             <p id="verdict-say" class="say"></p>
           </div>
@@ -69,16 +77,23 @@
             <canvas id="forces" aria-hidden="true"></canvas>
             <p class="now" aria-live="off"><b id="phase">Approach</b><span class="num"><span id="now">0.00</span> of 3.00 s</span></p>
           </div>
+          <div class="key" id="force-key">
+              <span><i class="sw ln" style="--k:#dfe7ea"></i>Weight</span><span><i class="sw ln" style="--k:#c39bff"></i>Table</span><span><i class="sw ln" style="--k:#6fa2ff"></i>Squeeze</span><span><i class="sw ln" style="--k:#3ecf9a"></i>Friction</span><span id="key-ghost" class="hidden"><i class="sw ln" style="--k:#ff6d86"></i>From nowhere</span>
+            </div>
+          <div class="grip-bar">
+            <div class="grip-slide">
+              <label for="sl-grip">Grip strength <span id="val-grip" class="slider-val">100%</span></label>
+              <input id="sl-grip" type="range" min="0.4" max="2.6" step="0.01" value="1" />
+              <div class="marks"><span style="left:15.4%">74%, slips</span><span style="left:82.7%">222%, cracks</span></div>
+            </div>
+            <p class="grip-say" id="grip-say"></p>
+          </div>
           <div class="scene-bar">
             <button id="play" type="button" class="btn-primary" aria-label="Pause">Pause</button>
             <div class="seg" role="group" aria-label="Camera">
               <button id="orbit" type="button" aria-pressed="true">Whole arm</button><button id="top" type="button" aria-pressed="false">Top</button><button id="grip" type="button" aria-pressed="false">Grip</button>
             </div>
             <label class="check"><input id="chk-forces" type="checkbox" checked />Show forces</label>
-            <span class="spacer"></span>
-            <div class="key" id="force-key">
-              <span><i class="sw ln" style="--k:var(--c1)"></i>Squeeze</span><span><i class="sw ln" style="--k:var(--ok)"></i>Friction</span><span><i class="sw ln" style="--k:var(--muted)"></i>Weight</span><span id="key-ghost" class="hidden"><i class="sw ln" style="--k:var(--bad)"></i>Phantom push</span>
-            </div>
           </div>
           <div class="timeline">
             <div class="panel-head">
@@ -93,26 +108,13 @@
       </div>
 
       <div class="col">
-        <section class="panel o2" aria-label="Forces and grip">
-          <div class="sec">
-            <div class="sec-head"><h2>Fool the eye</h2></div>
-            <div class="ctl">
-              <div class="ctl-row"><label for="sl-grip">Grip strength</label><span id="val-grip" class="slider-val">100%</span></div>
-              <p class="ctl-what">Change how hard the pads squeeze. The motion stays exactly the same.</p>
-              <input id="sl-grip" type="range" min="0.4" max="2.6" step="0.01" value="1" />
-              <div class="marks"><span style="left:15.4%">74%, slips</span><span style="left:82.7%">222%, cracks</span></div>
-            </div>
-            <p class="grip-say" id="grip-say"></p>
-            <div class="chips" style="margin-top:12px">
-              <button type="button" class="chip" data-grip="0.6">Too soft</button><button type="button" class="chip active" data-grip="1">As verified</button><button type="button" class="chip" data-grip="2.4">Too hard</button>
-            </div>
-          </div>
+        <section class="panel o2" aria-label="Forces right now">
           <div class="sec">
             <div class="sec-head"><h2>Right now</h2></div>
             <div class="bars">
               <div class="bar-row"><span class="kpi-label">Squeeze per pad</span><span class="kpi-val"><output id="force">0.00</output> N</span><span class="bar-track"><i id="bar-force"></i><span class="lim" style="left:80%"></span></span><span class="kpi-sub">The cup cracks above 12 N</span></div>
               <div class="bar-row"><span class="kpi-label">Friction used</span><span class="kpi-val"><output id="friction">0.0</output>%</span><span class="bar-track"><i id="bar-friction"></i><span class="lim" style="left:66.67%"></span></span><span class="kpi-sub">Past 100% the cup slips</span></div>
-              <div class="bar-row"><span class="kpi-label">Phantom push</span><span class="kpi-val"><output id="ghost">0.000</output> m/s²</span><span class="bar-track"><i id="bar-ghost"></i><span class="lim" style="left:3%"></span></span><span class="kpi-sub">Lift that friction can’t account for. Limit 0.15</span></div>
+              <div class="bar-row"><span class="kpi-label">Push from nowhere</span><span class="kpi-val"><output id="ghost">0.000</output> m/s²</span><span class="bar-track"><i id="bar-ghost"></i><span class="lim" style="left:3%"></span></span><span class="kpi-sub">Lift that friction can’t account for. Limit 0.15</span></div>
               <div class="bar-row"><span class="kpi-label">Cup lift</span><span class="kpi-val"><output id="height">0.0</output> cm</span></div>
             </div>
           </div>
@@ -123,7 +125,7 @@
             <dl class="facts num">
               <div><dt>Peak squeeze</dt><dd id="f-force"></dd></div>
               <div><dt>Most friction used</dt><dd id="f-friction"></dd></div>
-              <div><dt>Phantom push</dt><dd id="f-ghost"></dd></div>
+              <div><dt>Push from nowhere</dt><dd id="f-ghost"></dd></div>
               <div><dt>Gap at the pads while lifted</dt><dd id="f-gap"></dd></div>
               <div><dt>Lifted, carried</dt><dd id="f-move"></dd></div>
               <div><dt>Cup</dt><dd>0.32 kg, friction coefficient 0.55</dd></div>
@@ -131,141 +133,27 @@
               <div><dt>Peak cup jerk at 30 frames a second</dt><dd>21.5 m/s³</dd></div>
             </dl>
           </div>
+          <div class="sec">
+            <div class="sec-head"><h2>Why the picture isn’t enough</h2></div>
+            <p class="small">Every frame above looks convincing at any grip strength, because the renderer draws the cup where the script says it is. Only the force balance notices when nothing real could be holding it up. The same check exposes a cup glued to the gripper: with no contact force, all of its weight shows up as unexplained push.</p>
+          </div>
+          <div class="sec">
+            <div class="sec-head"><h2>What this doesn’t check</h2></div>
+            <p class="small">The path is planned and the forces are solved from it, so this isn’t a full contact simulation. Jerk is measured at 30 frames a second. Finer sampling shows brief spikes near 593 m/s³ at lift-off and touchdown, with contact forces still inside their limits.</p>
+          </div>
         </section>
       </div>
     </div>
-
-    <section class="after">
-      <div>
-        <h2>Why the picture isn’t enough</h2>
-        <p class="small">Every frame above looks convincing at any grip strength, because the renderer draws the cup where the script says it is. Only the force balance notices when nothing real could be holding it up. The same check exposes a cup glued to the gripper: with no contact force, all of its weight shows up as unexplained push.</p>
-      </div>
-      <div>
-        <h2>What this doesn’t check</h2>
-        <p class="small">The path is planned and the forces are solved from it, so this isn’t a full contact simulation. Jerk is measured at 30 frames a second. Finer sampling shows brief spikes near 593 m/s³ at lift-off and touchdown, with contact forces still inside their limits.</p>
-      </div>
-    </section>
   </main>
   <script>VPB.footer()</script>
 
-  <script id="physics">
-'use strict';
-// Everything verify/ood_robot_grasp/verify_grasp.py needs, and nothing that draws.
-const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
-const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
-const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
-const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const norm=a=>Math.sqrt(dot(a,a)), unit=a=>mul(a,1/norm(a));
-const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
-const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],PI=Math.PI;
-const R=.042, mass=.32, gravity=9.81, mu=.55;
-
-// A box-filtered quintic smoothstep gives C³ approach, closure,
-// load transfer and retraction with exact rest outside each phase.
-function travel(u){return u*u*u*(10+u*(-15+6*u))}
-function travelInt(u){return u**4*(2.5-3*u+u*u)}
-function horizontalInt(u){
-  return u<=0?0:u>=1?u-.5:u>.5?u-.5+travelInt(1-u):travelInt(u);
-}
-function move(t,start,end){
-  if(t<=start)return 0;
-  if(t>=end)return 1;
-  const w=.025,u=(t-start)/(end-start)*(1+2*w);
-  return clamp((horizontalInt(u)-horizontalInt(u-2*w))/(2*w));
-}
-// Symmetric minimum-jerk flight. Quintic B-spline control points
-// (metres, not sampled poses) from constrained least squares on the
-// integrated squared jerk, with 30 Hz RMS <= 7.48 and peak <= 21.65.
-// Short knots resolve the load transitions. Four repeated controls
-// enforce zero v, a and jerk at rest. At the apex x is odd about
-// the midpoint and y even, with matching derivatives through order 4.
-const knots=[0,0,0,0,0,0,.001,.006,.010,.016,.024,.032,.050,.090,.16,.30,.50,.70,.70,.70,.70,.70,.70];
-const controls=[
-  [0,0],
-  [0,0],
-  [0,0],
-  [0,0],
-  [3.391774797301128e-06,8.490566727276105e-06],
-  [3.184385985377514e-05,7.956487385904487e-05],
-  [0.0001217425882627382,0.0003066608285443376],
-  [0.0002394538851761552,0.0006003527162342093],
-  [0.0004058539307298104,0.001022721418594219],
-  [0.001060240416807995,0.002637359183660343],
-  [0.003485898956010536,0.008490474168236561],
-  [0.01285692675348529,0.02976301269012172],
-  [0.04266264671082923,0.08918230271345859],
-  [0.09418891231833709,0.1646608171010814],
-  [0.1521756667813029,0.2094908548715013],
-  [0.197391888927101,0.22056],
-  [0.22,0.22056],
-];
-// Differentiate the basis analytically, then apply de Boor's algorithm
-// to position and acceleration on the same knot span.
-function derivative(points,degree,offset){
-  return points.slice(1).map((p,i)=>{
-    const scale=degree/(knots[i+degree+1+offset]-knots[i+1+offset]);
-    return p.map((x,j)=>(x-points[i][j])*scale);
-  });
-}
-const accelerations=derivative(derivative(controls,5,0),4,1);
-function spline(t,span,points,degree){
-  const d=points.slice(span-5,span-5+degree+1).map(p=>p.slice());
-  for(let level=1;level<=degree;level++){
-    for(let j=degree;j>=level;j--){
-      const i=span-degree+j;
-      const u=(t-knots[i])/(knots[i+degree-level+1]-knots[i]);
-      for(let k=0;k<2;k++)d[j][k]=(1-u)*d[j-1][k]+u*d[j][k];
-    }
-  }
-  return d[degree];
-}
-function motion(t){
-  if(t<=.85||t>=2.25)return {cup:[t<=.85?-.22:.22,.07,.14],ax:0,ay:0};
-  const u=Math.min(t-.85,2.25-t,.7), sign=t<=1.55?1:-1;
-  let span=5;
-  while(span<controls.length-1 && u>=knots[span+1])span++;
-  const [x,y]=spline(u,span,controls,5);
-  const [ax,ay]=spline(u,span,accelerations,3);
-  return {cup:[sign*(x-.22),.07+y,.14],ax:sign*ax,ay};
-}
-function pose(time){
-  const t=clamp(time,0,3);
-  const {cup,ax,ay}=motion(t);
-  const approach=1-move(t,0,.55), retract=move(t,2.53,3);
-  const center=add(cup,[0,.071*approach+.055*retract,-.02*(approach+retract)]);
-  const gap=R+.026*(1-move(t,.55,.69)+move(t,2.39,2.53));
-  const lPad=sub(center,mul(X,gap)), rPad=add(center,mul(X,gap));
-  const wrist=add(center,[0,.134,-.078]);
-  const base=[0,0,-.22], shoulder=add(base,[0,.22,0]);
-  // Elbow-up solution in the vertical plane of the yawed shoulder.
-  const d=sub(wrist,shoulder), length=norm(d), dir=unit(d);
-  const up=unit(sub(Y,mul(dir,dir[1])));
-  const along=(.34**2-.30**2+length**2)/(2*length);
-  const elbow=add(shoulder,add(mul(dir,along),mul(up,Math.sqrt(.34**2-along**2))));
-
-  // Each side carries half the vertical load (zero net torque).
-  // Opposed normals are pinchForceN ± m*ax/2. Allow margin even
-  // on the less loaded side. Table carries weight during handoff.
-  const loaded=clamp(move(t,.69,.84)-move(t,2.26,2.39));
-  const tangential=mass*(gravity+ay), differential=mass*ax/2;
-  const required=1.35*tangential/(2*mu)+Math.hypot(differential,.005);
-  // Preload for the endpoint acceleration envelope (3.4 vertical,
-  // 1.35 lateral, m/s²), then blend into instantaneous load control.
-  const preload=1.35*mass*(gravity+3.4)/(2*mu)+mass*1.35/2;
-  const blend=move(Math.min(t-.85,2.25-t),.025,.105);
-  const pinchForceN=loaded*(preload+(required-preload)*blend);
-  const state={base,shoulder,elbow,wrist,lPad,rPad,cup,cupTilt:0,pinchForceN};
-  return {state,usage:pinchForceN>0?loaded**2*tangential/(2*mu*pinchForceN):0};
-}
-window.getState=t=>pose(t).state; // what verify_grasp.py samples, always at the verified grip
-
-</script>
+  <script id="physics" src="system/cup-physics.js"></script>
 
   <script>
 'use strict';
 // Software triangle rasterizer. Four depth samples per canvas pixel,
 // independent of browser GPU support or device pixel ratio.
+const {add,sub,mul,dot,cross,norm,unit,clamp,X,Y,Z,PI,R,mass,gravity,mu,travel,pose,CRACK,SAFE_USE,GHOST_LIMIT,LAST}=CupPhysics;
 const $=id=>document.getElementById(id), canvas=$('scene');
 const ctx=canvas.getContext('2d',{alpha:false});
 let scale=0,W,H,SW,SH,depth,color,pixels,frame,floorX,floorZ,ground,bloom;
@@ -590,34 +478,10 @@ function ceramic(p){
 let currentPose;
 
 // ---------------------------------------------------------------------------
-// The check. grip scales the squeeze only; the motion never changes.
+// The check lives in system/cup-physics.js. Grip scales the squeeze only; the motion never changes.
 // ---------------------------------------------------------------------------
-const CRACK=12, SAFE_USE=.92, GHOST_LIMIT=.15, LAST=3;
 let grip=1;
-/** Forces on the cup at time t: squeeze per pad, friction per pad, and any lift that no real contact explains. */
-function forces(t){
-  const {state:s,usage}=pose(t), demand=usage*mu*s.pinchForceN;      // friction each pad must supply
-  const squeeze=s.pinchForceN*grip, most=mu*squeeze, given=Math.min(demand,most);
-  const airborne=s.cup[1]>.0703;
-  return {s,squeeze,demand,given,used:squeeze>1e-9?demand/most:0,needed:demand/mu,ghost:airborne?2*(demand-given)/mass:0};
-}
-/** What verify_grasp.py measures, the way it measures it: 91 frames, with acceleration taken from the positions it can see. */
-function audit(){
-  const a={force:0,used:0,ghost:0,gap:0,lift:0,slipFrom:null,slipTime:0};
-  const seen=i=>pose(i/30).state.cup;
-  for(let i=0;i<=90;i++){
-    const f=forces(i/30), s=f.s;
-    a.force=Math.max(a.force,f.squeeze); a.lift=Math.max(a.lift,s.cup[1]-.07);
-    if(s.cup[1]-.07>.003){
-      const [p,q,n]=[seen(i-1),s.cup,seen(i+1)], lift=mass*(gravity+(n[1]-2*q[1]+p[1])*900), side=mass*(n[2]-2*q[2]+p[2])*900;
-      const load=Math.hypot(lift,side), most=2*mu*f.squeeze, used=load/most;
-      a.used=Math.max(a.used,used); a.ghost=Math.max(a.ghost,Math.max(0,load-most)/mass);
-      a.gap=Math.max(a.gap,...[s.lPad,s.rPad].map(p=>Math.abs(norm(sub(p,s.cup))-R)));
-      if(used>1){ a.slipFrom??=i/30; a.slipTime+=1/30; }
-    }
-  }
-  return a;
-}
+const forces=t=>CupPhysics.forces(t,grip), audit=()=>CupPhysics.audit(grip);
 
 // start time, name on the way out, name on the way back
 const STEPS=[[0,'Approach','Retract'],[.55,'Close','Open'],[.69,'Load','Ease'],[.85,'Lift','Lower'],[1.28,'Carry','Carry'],[1.82,'Lower','Lift'],[2.25,'Ease','Load'],[2.39,'Open','Close'],[2.53,'Retract','Approach']];
@@ -627,10 +491,10 @@ const stepButtons=[...$('phases').children];
 // ---------------------------------------------------------------------------
 // Force arrows, drawn over the render with the renderer's own projection.
 // ---------------------------------------------------------------------------
-const INK={squeeze:'#6fa2ff',friction:'#3ecf9a',weight:'#dfe7ea',ghost:'#ff6d86'}, showForces=$('chk-forces');
+const INK={squeeze:'#6fa2ff',friction:'#3ecf9a',weight:'#dfe7ea',table:'#c39bff',ghost:'#ff6d86'}, showForces=$('chk-forces');
 function arrow(c,a,b,color,width){
   const d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<5)return;
-  const ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,h=Math.min(d*.6,width*2.7);
+  const ux=(b[0]-a[0])/d,uy=(b[1]-a[1])/d,h=Math.min(d*.7,width*2.7);
   const path=grow=>{
     c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0]-ux*h*.8,b[1]-uy*h*.8);c.lineWidth=width+grow;c.stroke();
     c.beginPath();c.moveTo(b[0]+ux*grow*.6,b[1]+uy*grow*.6);for(const k of [1,-1])c.lineTo(b[0]-ux*(h+grow*.3)-uy*k*(h*.62+grow*.5),b[1]-uy*(h+grow*.3)+ux*k*(h*.62+grow*.5));c.closePath();c.fill();
@@ -640,23 +504,25 @@ function arrow(c,a,b,color,width){
 function drawForces(f){
   const over=$('forces'),w=over.clientWidth,h=over.clientHeight; if(!w)return;
   const c=VPB.fit(over,w,h); c.clearRect(0,0,w,h);
-  if(!showForces.checked||f.squeeze<=0&&f.s.cup[1]<=.0703)return;
-  const at=p=>{const q=project(p);return [q[0]/SW*w,q[1]/SH*h]}, s=f.s, near=camera[2]<.95, k=near?.0125:.021, width=near?4.6:3.8;
-  const load=2*(f.demand), top=add(s.cup,[0,.02,R]), tags=[];
+  if(!showForces.checked)return;
+  // every arrow is drawn to one scale: k metres for each newton
+  const at=p=>{const q=project(p);return [q[0]/SW*w,q[1]/SH*h]}, s=f.s, near=camera[2]<.95, k=near?.018:.036, width=near?4.6:3.8;
+  const weight=mass*gravity, table=s.cup[1]>.0703?0:Math.max(0,weight-2*f.given), tags=[];
   for(const [pad,side] of [[s.lPad,-1],[s.rPad,1]]){
     const from=add(pad,[side*(.012+f.squeeze*k),0,0]);
     arrow(c,at(from),at(add(pad,[side*.006,0,0])),INK.squeeze,width);
     const foot=add(pad,[0,-.004,R*.62]);
-    arrow(c,at(foot),at(add(foot,[0,f.given*k*1.5,0])),INK.friction,width);
+    arrow(c,at(foot),at(add(foot,[0,f.given*k,0])),INK.friction,width);
     if(side>0)tags.push([at(from),`${f.squeeze.toFixed(1)} N`,INK.squeeze,1]);
   }
-  if(load>.05){
-    const base=add(s.cup,[0,-.03,R]);
-    arrow(c,at(base),at(add(base,[0,-load*k,0])),INK.weight,width);
-    if(f.ghost>.02){const a=add(s.cup,[0,.075,0]),b=add(a,[0,Math.max(.03,f.ghost*mass*k*1.5),0]);arrow(c,at(a),at(b),INK.ghost,width+1);tags.push([at(b),`${f.ghost.toFixed(2)} m/s² from nowhere`,INK.ghost,0]);}
-  }
+  const middle=add(s.cup,[0,0,R]);
+  arrow(c,at(middle),at(add(middle,[0,-weight*k,0])),INK.weight,width);
+  if(table>.05){const foot=add(s.cup,[.018,-.07,R]);arrow(c,at(foot),at(add(foot,[0,table*k,0])),INK.table,width);}
+  if(f.ghost>.02){const a=add(s.cup,[0,.075,0]),b=add(a,[0,f.ghost*mass*k,0]);arrow(c,at(a),at(b),INK.ghost,width+2);tags.push([at(b),`${(f.ghost*mass).toFixed(1)} N from nowhere`,INK.ghost,0]);}
+  const clock=document.querySelector('.now').getBoundingClientRect(),home=over.getBoundingClientRect(),taken=[clock.right-home.left+10,clock.bottom-home.top+8];
   for(const [p,str,color,side] of tags){
-    const tw=VPB.label(c,str,0,0,{px:13.5,w:640,dry:true}), x=clamp(side?p[0]+9:p[0]-tw/2,8,w-tw-8), y=clamp(side?p[1]+5:p[1]-9,20,h-8);
+    const tw=VPB.label(c,str,0,0,{px:13.5,w:640,dry:true}); let x=clamp(side?p[0]+9:p[0]-tw/2,8,w-tw-8), y=clamp(side?p[1]+5:p[1]-9,20,h-8);
+    if(x-5<taken[0]&&y-14<taken[1]){if(taken[0]+tw+13<w)x=taken[0]+5;else y=taken[1]+14} // never over the clock
     c.fillStyle='rgba(8,15,21,.78)';c.fillRect(x-5,y-14,tw+10,19);VPB.label(c,str,x,y,{px:13.5,w:640,color});
   }
 }
@@ -700,16 +566,16 @@ function judge(){
     :cracks?`The squeeze reaches <strong>${a.force.toFixed(1)} N</strong> on a cup that takes 12. The picture still shows a perfect lift.`
     :tight?`The pads use <strong>${(100*a.used).toFixed(0)}%</strong> of the friction they have. Any bump would drop the cup.`
     :`The squeeze stays <strong>${(100*(1/a.used-1)).toFixed(0)}%</strong> above the least that would hold the cup, and under half of what would crack it.`.replace('under half',a.force<CRACK/2?'under half':`at ${(100*a.force/CRACK).toFixed(0)}%`);
-  $('grip-say').innerHTML=Math.abs(grip-1)<.005?'This is the grip that passed. Try <strong>Too soft</strong> and compare what you see with what the check says.'
-    :slips?`At worst the cup needs <strong>${a.ghost.toFixed(2)} m/s²</strong> of lift that nothing in the scene provides. That’s an invisible hand.`
-    :cracks?'Friction is plentiful, but a real ceramic wall would have failed.':tight?'It holds in this exact motion, but past the 92% the check allows.':'Still inside every limit.';
+  $('grip-say').innerHTML=slips?`Watch the arrows: friction can’t match the weight, so at worst <b>${(a.ghost*mass).toFixed(1)} N</b> of the lift comes from nowhere. A real cup would slide out of the hand.`
+    :cracks?'The cup is held easily, but a real ceramic wall would have failed. Nothing in the picture shows it.':tight?'It holds in this exact motion, but it uses more than the 92% of friction the check allows.'
+    :'Friction from the two pads matches the weight the whole way. Now try a grip that shouldn’t work, and watch the picture not change.';
   const put=(id,str,bad)=>{$(id).innerHTML=str;$(id).style.color=bad?'var(--bad-ink)':''};
   put('f-force',`${a.force.toFixed(2)} of 12 N`,cracks); put('f-friction',`${(100*a.used).toFixed(1)}%, limit 92%`,a.used>SAFE_USE);
   put('f-ghost',`${a.ghost.toFixed(3)} m/s²`,a.ghost>GHOST_LIMIT); put('f-gap',`${(1000*a.gap).toFixed(2)} mm`); put('f-move',`${(100*a.lift).toFixed(1)} cm, 44.0 cm`);
   $('seal-dot').style.background=ok?'var(--ok)':'var(--bad)'; $('seal-short').textContent=ok?'Verified':'Check fails';
-  $('seal-text').textContent=`${(1000*a.gap).toFixed(2)} mm gap, ${(100*a.used).toFixed(1)}% friction, ${a.force.toFixed(2)} N ${cracks?'>':'≤'} 12 N, ${a.ghost.toFixed(3)} m/s² phantom push`;
+  $('seal-text').textContent=`${(1000*a.gap).toFixed(2)} mm gap, ${(100*a.used).toFixed(1)}% friction, ${a.force.toFixed(2)} N ${cracks?'>':'≤'} 12 N, ${a.ghost.toFixed(3)} m/s² push from nowhere`;
   $('val-grip').textContent=`${Math.round(grip*100)}%`; $('sl-grip').value=grip;
-  document.querySelectorAll('[data-grip]').forEach(b=>b.classList.toggle('active',Math.abs(+b.dataset.grip-grip)<.005));
+  document.querySelectorAll('[data-grip]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.grip-grip)<.005)));
   $('key-ghost').classList.toggle('hidden',!slips);
   VPB.syncRanges();
 }
@@ -789,7 +655,12 @@ canvas.addEventListener('keydown',e=>{
   if(k){e.preventDefault();window.setCamera(...k)}
 });
 VPB.onTheme(()=>{if(!playing)refresh()});
-new ResizeObserver(()=>{if(!playing)refresh()}).observe(plot);
+function fitPhases(){
+  const box=$('phases'); box.classList.remove('tight');
+  box.classList.toggle('tight',stepButtons.some(b=>b.scrollWidth>b.clientWidth+1));
+}
+VPB.fontsReady.then(fitPhases);
+new ResizeObserver(()=>{fitPhases();if(!playing)refresh()}).observe(plot);
 judge();playback(playing);
 if(!playing){time=1.55;show()}
 requestAnimationFrame(tick);

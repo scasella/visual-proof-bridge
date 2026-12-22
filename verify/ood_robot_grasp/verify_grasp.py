@@ -41,10 +41,11 @@ L1_TARGET = 0.34      # shoulder -> elbow
 L2_TARGET = 0.30      # elbow -> wrist
 
 EXTRACT_JS = r"""
-const fs = require('fs');
+const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(process.argv[2], 'utf8');
-// a page with a user interface keeps its physics in its own block; a bare scene is one script
-const m = html.match(/<script id="physics">([\s\S]*?)<\/script>/) || html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
+// a page with a user interface keeps its physics in its own file; a bare scene is one script
+const file = html.match(/<script id="physics" src="([^"]+)">/);
+const m = file ? [0, fs.readFileSync(path.join(path.dirname(process.argv[2]), file[1]), 'utf8')] : html.match(/<script[^>]*>([\s\S]*?)<\/script>/);
 if (!m) throw new Error('No script tag found');
 const shim = `
 const window = globalThis;

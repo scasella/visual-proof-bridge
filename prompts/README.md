@@ -4,7 +4,7 @@ Don't use Antigravity, Codex CLI, or Claude Code? You can use all four **Visual 
 
 | File | Goal | Where to Paste |
 |---|---|---|
-| [`01_formal_proof_compiler.md`](01_formal_proof_compiler.md) | **"Check my math or systems idea"** — turn a rough idea into a formal proof + local Python/SymPy/Z3/Lean verifier (+ optional `witness_bundle.json`) | Any web chat or IDE agent |
+| [`01_formal_proof_compiler.md`](01_formal_proof_compiler.md) | **"Check this code before I trust it"** or **"Check my math or systems idea"** — turn a rough idea into a formal proof + local Python/SymPy/Z3/Lean verifier (+ optional `witness_bundle.json`) | Any web chat or IDE agent |
 | [`02_visual_witness_rig.md`](02_visual_witness_rig.md) | **"Let me see and stress-test a verified proof"** — turn verified math or a `witness_bundle.json` into an interactive 3D + 2D explorer | Any coding agent (or drop the JSON straight into [`../demos/bundle_viewer.html`](../demos/bundle_viewer.html)) |
 | [`03_visual_physics_ratchet.md`](03_visual_physics_ratchet.md) | **"Build a 3D/visual/physics thing without the AI cheating"** — safety + physical laws + Newton–Euler contact checks + held-out cameras + onion-skin review | Any multimodal coding agent |
 | [`04_think_deeper_reframe.md`](04_think_deeper_reframe.md) | **"Tell me what I'm missing before I commit"** — high-dimensional blind-spot and hidden-axis audit | Any reasoning model |

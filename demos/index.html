@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visual Proof Bridge: AI checks the math, your eyes catch what math hides</title>
-  <meta name="description" content="Interactive demos where AI models verify their own math and people judge the result by eye. Runs in the browser with nothing to install." />
+  <title>Visual Proof Bridge: AI made it look right. Check that it is.</title>
+  <meta name="description" content="Free prompts that ask an AI to test its own work against hard rules, then show you a picture of where it holds and where it breaks. Live examples, nothing to install." />
   <link rel="icon" href="system/mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="system/bridge.css" />
   <script src="system/bridge.js"></script>
@@ -12,7 +12,7 @@
     /* ---------- Hero ---------- */
     .hero-copy { padding-top: clamp(26px, 3.1vw, 46px); padding-bottom: clamp(24px, 2.4vw, 34px); }
     .hero h1 { font-size: clamp(37px, 6vw, 88px); line-height: 1; letter-spacing: -.036em; font-stretch: 106%; font-weight: 660; text-wrap: balance; }
-    .hero h1 .math-voice { display: block; font-family: var(--mathface); font-weight: 400; letter-spacing: -.028em; font-size: 1.04em; line-height: 1.02; }
+    .hero h1 .math-voice { display: block; font-family: var(--mathface); font-weight: 400; letter-spacing: -.028em; font-size: 1.06em; line-height: 1.04; }
     .hero h1 .eye-voice { display: block; }
 
     /* The headline is overprinted: two plates slide into register on load. */
@@ -34,58 +34,69 @@
     @keyframes plate-b { 0% { opacity: 1; transform: translate(.17em, -.05em); } 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 
     .hero-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 22px 56px; margin-top: clamp(18px, 2.2vw, 30px); }
-    .hero .lead { max-width: 58ch; font-size: clamp(16px, 1.25vw, 18.5px); line-height: 1.5; color: var(--muted); }
+    .hero .lead { max-width: 62ch; font-size: clamp(16px, 1.25vw, 18.5px); line-height: 1.5; color: var(--muted); }
     .hero .lead strong { color: var(--fg); }
     .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
 
-    /* ---------- The motion plate ---------- */
-    .motion { --edge: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter))); position: relative; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
-    .plate-stage { position: relative; height: clamp(400px, 46vh, 560px); overflow: hidden; }
-    .plate-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .plate-heads { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--edge); border-bottom: 1px solid var(--line); font-size: 14.5px; }
-    .plate-heads b { font-weight: 660; }
-    .plate-heads > span { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
-    .plate-heads > span:last-child { text-align: right; justify-content: flex-end; }
-    .plate-heads i { font-style: normal; color: var(--muted); }
-    .ink-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
-    .ink-dot.eye { background: var(--eye); } .ink-dot.math { background: var(--math); }
+    /* ---------- The cup strip ---------- */
+    .hero .plate-stage { height: clamp(380px, 47vh, 560px); }
+    @media (max-width: 760px) { .hero .plate-stage { height: min(400px, 88vw); } }
+    .plate-key { position: absolute; bottom: 62px; display: grid; gap: 7px; font-size: 14.5px; pointer-events: none; transition: opacity .25s; }
+    .plate-key span { display: flex; align-items: center; gap: 9px; }
+    .plate-key i { width: 20px; height: 14px; flex: none; border: 1px solid var(--math); background: color-mix(in srgb, var(--math) 20%, transparent); }
+    .plate-key i.none { border-color: var(--bad); background: repeating-linear-gradient(-45deg, var(--bad) 0 1.5px, color-mix(in srgb, var(--bad) 22%, transparent) 1.5px 4.5px); }
+    .plate-key i.red { border: 0; background: var(--bad); }
+    @media (max-width: 760px) { .plate-key { position: static; padding: 12px var(--edge) 0; background: var(--surface); border-top: 1px solid var(--line-2); font-size: 14px; } .plate-key + .grip-row { border-top: 0; } }
+    .grip-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 28px; padding: 16px var(--edge); border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line); background: var(--surface); }
+    .grip-row .seg > button { min-height: 44px; padding: 8px 18px; font-size: 15px; font-weight: 600; }
+    .grip-say { font-size: 16.5px; line-height: 1.45; max-width: 78ch; }
+    .grip-say b { font-weight: 660; } .grip-say b.bad { color: var(--bad-ink); } .grip-say b.ok { color: var(--ok-ink); }
+    @media (max-width: 860px) { .grip-row { grid-template-columns: 1fr; } .grip-row .seg { display: grid; grid-template-columns: repeat(3, 1fr); } .grip-row .seg > button { padding: 8px 6px; } .grip-say { min-height: 4.4em; font-size: 16px; } }
 
-    .lane-label { position: absolute; left: var(--edge); right: var(--edge); display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; font-size: 14px; line-height: 1.35; }
-    .lane-label > * { background: color-mix(in srgb, var(--bg) 86%, transparent); padding: 3px 8px; margin: 0 -8px; border-radius: var(--r); }
-    .lane-label b { font-weight: 640; }
-    .lane-label .verdict { text-align: right; font-weight: 640; transition: opacity .3s; }
-    .lane-label .verdict.bad { color: var(--bad-ink); } .lane-label .verdict.ok { color: var(--ok-ink); }
+    .hero .plate-cap > p { max-width: 128ch; }
 
-    .tight { display: none; }
-    @media (max-width: 760px) {
-      .wide { display: none; } .tight { display: inline; }
-      .lane-label { font-size: 13px; }
-      .plate-heads { padding-top: 9px; padding-bottom: 9px; } .plate-heads i:not(.ink-dot) { display: none; }
-      .plate-cap > p:last-child { display: none; }
-    }
+    /* ---------- What you get ---------- */
+    .gets { padding-top: clamp(40px, 4.6vw, 68px); }
+    .gets h2 { font-size: 21px; letter-spacing: -.018em; margin-bottom: 18px; }
+    .gets ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 48px; counter-reset: step; }
+    .gets li { counter-increment: step; border-top: 2px solid var(--fg); padding-top: 14px; }
+    .gets h3 { font-size: clamp(19px, 1.6vw, 22px); letter-spacing: -.02em; line-height: 1.2; }
+    .gets h3::before { content: counter(step) ". "; }
+    .gets p { margin-top: 8px; color: var(--muted); font-size: 16px; max-width: 46ch; }
+    @media (max-width: 860px) { .gets ol { grid-template-columns: 1fr; } }
 
-    .gate { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; border: 0; padding: 0; background: none; }
-    .gate::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--fg); }
-    .gate .grip {
-      position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%;
-      background: var(--fg); color: var(--bg); display: grid; place-items: center; transition: box-shadow .22s var(--ease);
-    }
-    .gate:hover .grip, .gate:focus-visible .grip { box-shadow: -4px 0 0 var(--eye), 4px 0 0 var(--math); }
-    .gate:active .grip { box-shadow: none; }
-    .gate:focus-visible { outline: none; }
-    .gate:focus-visible .grip { outline: 2px solid var(--accent-ink); outline-offset: 7px; }
-    .gate svg { width: 22px; height: 22px; }
-    .plate-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; padding: 11px var(--edge); font-size: 13.5px; color: var(--muted); }
-    .plate-cap > p { max-width: 92ch; }
-    .linkish { border: 0; text-align: left; background: none; padding: 0; color: var(--accent-ink); font-weight: 560; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+    /* ---------- The everyday example ---------- */
+    .case { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.36fr); gap: 32px clamp(32px, 4vw, 64px); align-items: start; }
+    .case { grid-template-areas: "story check" "fix check"; grid-template-rows: auto 1fr; }
+    .case > * { min-width: 0; } .case-story { grid-area: story; } .case-check { grid-area: check; } .case-fix { grid-area: fix; }
+    .case h3 { font-size: 18px; letter-spacing: -.016em; }
+    .case h3 + p { margin-top: 6px; color: var(--muted); }
+    .case-story > * + h3 { margin-top: 28px; }
+    .ask { margin-top: 10px; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.32; letter-spacing: -.014em; font-family: var(--mathface); }
+    .code { margin: 12px 0 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; font: 500 13.5px/1.62 var(--mono); letter-spacing: -.01em; }
+    .code code { font: inherit; }
+    .ticks { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 14px; font-size: 14.5px; }
+    .ticks li { display: inline-flex; align-items: center; gap: 7px; }
+    .ticks svg { width: 15px; height: 15px; color: var(--ok); flex: none; }
+    .case-check canvas { width: 100%; }
+    #burst { height: 158px; margin: 4px 0 14px; }
+    #timings { height: clamp(290px, 25vw, 350px); cursor: crosshair; touch-action: pan-y; }
+    .burst-say { font-size: clamp(19px, 1.7vw, 23px); font-weight: 640; letter-spacing: -.02em; line-height: 1.25; margin-top: 10px; }
+    .case .ask, .case .burst-say { color: var(--fg); }
+    @media (max-width: 620px) { .burst-say { min-height: 3.75em; } }
+    .burst-say .bad { color: var(--bad-ink); } .burst-say .ok { color: var(--ok-ink); }
+    .case-ctl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; margin: 4px 0 16px; }
+    .case-ctl label { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--muted); }
+    .case-ctl output { color: var(--fg); font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .case-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+    @media (max-width: 940px) { .case { grid-template-columns: minmax(0, 1fr); grid-template-areas: "story" "check" "fix"; grid-template-rows: none; } }
+    @media (max-width: 520px) { .case-ctl { grid-template-columns: 1fr; } }
 
     /* ---------- Sections ---------- */
     .band { padding-top: clamp(56px, 7.5vw, 112px); }
     .band-head { max-width: 860px; margin-bottom: clamp(24px, 3vw, 40px); }
     .band-head h2 { font-size: clamp(27px, 3.3vw, 46px); font-stretch: 107%; letter-spacing: -.03em; line-height: 1.06; }
     .band-head p { margin-top: 14px; font-size: 17px; color: var(--muted); max-width: 64ch; }
-    .dir { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 14px; font-size: 14.5px; font-weight: 580; color: var(--fg); }
-    .dir svg { width: 14px; height: 14px; }
 
     /* Four levels of checking */
     .arms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
@@ -94,8 +105,8 @@
     .arm h3 { padding-top: 14px; font-size: 18px; letter-spacing: -.016em; }
     .arm h3 small { display: block; font-size: 13.5px; font-weight: 520; color: var(--muted); letter-spacing: 0; margin-bottom: 2px; }
     .arm canvas { width: 100%; height: 306px; margin: 6px 0 16px; }
-    .arm p { font-size: 15px; color: var(--muted); margin-top: 10px; }
-    .arm p b { color: var(--fg); font-weight: 620; white-space: nowrap; }
+    .arm p { font-size: 16px; margin-top: 10px; }
+    .arm .nums { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
     @media (max-width: 1020px) {
       .arms { grid-template-columns: 1fr 1fr; }
       .arm:nth-child(odd) { border-left: 0; padding-left: 0; } .arm:nth-child(even) { padding-right: 0; }
@@ -121,10 +132,13 @@
     .maps .rate { display: flex; align-items: baseline; gap: 9px; color: var(--fg); }
     .maps .rate b { font-size: 34px; font-stretch: 104%; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .maps canvas { width: 100%; aspect-ratio: 1; }
+    .maps figcaption { padding-left: 26px; }
     @media (max-width: 900px) { .maps { grid-template-columns: 1fr 1fr; gap: 26px 20px; } }
     .map-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 20px; font-size: 14px; color: var(--muted); }
     .map-key span { display: inline-flex; align-items: center; gap: 8px; }
     .map-key i { width: 11px; height: 11px; display: inline-block; }
+
+    .map-note { margin-top: 12px; font-size: 14px; color: var(--muted); max-width: 100ch; }
 
     .gap-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 24px 56px; margin-top: clamp(40px, 5vw, 72px); align-items: center; }
     .gap-fig canvas { width: 100%; height: clamp(300px, 32vw, 430px); }
@@ -135,17 +149,26 @@
     @media (max-width: 900px) { .gap-grid { grid-template-columns: 1fr; } }
 
     /* Other domains: a contact sheet */
-    .sheet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-    .sheet a { color: inherit; text-decoration: none; display: block; }
-    .sheet .shot { overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--r-lg); aspect-ratio: 16 / 10; background: var(--surface); transition: box-shadow .24s var(--ease); }
-    .sheet .shot img { width: 100%; height: 100%; object-fit: cover; }
-    .sheet a:hover .shot { box-shadow: -5px 0 0 var(--eye), 5px 0 0 var(--math); }
-    .sheet h3 { margin-top: 16px; font-size: 19px; letter-spacing: -.017em; }
+    .sheet { margin-top: clamp(44px, 5vw, 76px); }
+    .sheet a { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px 56px; align-items: center; }
+    .sheet a { color: inherit; text-decoration: none; }
+    .shot { display: block; overflow: hidden; border: 1px solid var(--line-2); border-radius: var(--r-lg); aspect-ratio: 16 / 10; background: var(--surface); transition: box-shadow .24s var(--ease); }
+    .shot img { width: 100%; height: 100%; object-fit: cover; }
+    .sheet a:hover .shot, a.shot:hover { box-shadow: -5px 0 0 var(--eye), 5px 0 0 var(--math); }
+    .sheet h3 { font-size: clamp(21px, 2vw, 28px); letter-spacing: -.022em; }
     .sheet a:hover h3 { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: 2px; }
-    .sheet p { margin-top: 7px; color: var(--muted); }
+    .sheet p { margin-top: 10px; color: var(--muted); font-size: 16px; }
     .sheet p b { color: var(--fg); font-weight: 600; }
-    @media (max-width: 900px) { .sheet { grid-template-columns: 1fr; max-width: 560px; } }
+    @media (max-width: 900px) { .sheet a { grid-template-columns: 1fr; } }
     [data-theme="dark"] .on-light, :root:not([data-theme="dark"]) .on-dark { display: none; }
+
+    /* For specialists */
+    .advanced { margin-top: clamp(64px, 8vw, 120px); padding-top: clamp(40px, 5vw, 72px); padding-bottom: clamp(48px, 5vw, 72px); background: color-mix(in srgb, var(--surface-2) 60%, var(--bg)); border-top: 1px solid var(--line-2); }
+    .advanced + .foot, main:has(.advanced) + .foot { margin-top: 0; }
+    .advanced .band-head h2 { font-size: clamp(25px, 2.7vw, 38px); }
+    .level { display: inline-block; margin-bottom: 14px; padding: 3px 10px; border: 1px solid var(--line-2); border-radius: var(--r); font-size: 13.5px; font-weight: 600; background: var(--surface); }
+    .advanced h3.topic { font-size: clamp(21px, 2vw, 28px); letter-spacing: -.022em; line-height: 1.16; max-width: 24em; }
+    .advanced h3.topic + p { margin: 10px 0 26px; color: var(--muted); max-width: 74ch; font-size: 16px; }
 
     /* Prompts */
     .prompts { border-top: 1px solid var(--line-2); }
@@ -155,6 +178,12 @@
     .prompt blockquote { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px 14px; }
     .prompt blockquote footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13.5px; color: var(--muted); }
     .goal-num { font-weight: 560; color: var(--muted); }
+    .prompt .back { margin-top: 12px; color: var(--fg); } .prompt .back b { font-weight: 640; }
+    .prompt blockquote footer { flex-wrap: wrap; }
+    .prompt footer div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .viewer-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px 56px; padding: 30px 0; border-bottom: 1px solid var(--line); align-items: center; }
+    .viewer-row h3 { font-size: clamp(20px, 1.75vw, 24px); letter-spacing: -.02em; } .viewer-row p { margin: 10px 0 16px; color: var(--muted); max-width: 52ch; }
+    @media (max-width: 860px) { .viewer-row { grid-template-columns: 1fr; } }
     @media (max-width: 860px) { .prompt { grid-template-columns: 1fr; padding: 26px 0; } }
 
     .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px 56px; padding-top: 30px; align-items: start; }
@@ -176,7 +205,8 @@
     dialog.lightbox::backdrop { background: rgba(6, 12, 17, .82); }
     .lb-head { position: sticky; top: -14px; z-index: 1; margin: -14px -14px 0; padding: 12px 14px; background: var(--stage); display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14.5px; }
     .lb-head .btn { color: inherit; border-color: var(--stage-line); }
-    .lb-img { width: 1040px; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--r); }
+    .lb-pan { overflow-x: auto; } /* on a phone the sheet stays readable and scrolls sideways */
+    .lb-img { width: 1040px; max-width: none; height: auto; margin: 0 auto; border-radius: var(--r); }
   </style>
 </head>
 <body>
@@ -186,187 +216,213 @@
     <section class="hero">
       <div class="wrap hero-copy">
         <h1>
-          <span class="math-voice reg" data-text="AI checks the math.">AI checks the math.</span>
-          <span class="eye-voice reg" data-text="Your eyes catch what math hides.">Your eyes catch what math hides.</span>
+          <span class="eye-voice reg" data-text="AI made it look right.">AI made it look right.</span>
+          <span class="math-voice reg" data-text="Check that it is.">Check that it is.</span>
         </h1>
         <div class="hero-row">
-          <p class="lead">Models do their best work against strict checks they can run themselves. People judge fastest by looking at motion and shape. This toolkit connects the two, with <strong>nothing to install</strong>.</p>
+          <p class="lead">Ask an AI for a robot, a proof or some code, and it can hand back something that looks finished, passes its own tests and is still wrong. These <strong>free prompts</strong> ask it to test its work against hard rules, then show you <strong>a picture of where it breaks</strong>.</p>
           <div class="hero-cta">
-            <a href="walker_compare.html" class="btn-primary btn-lg">Compare the four walkers</a>
-            <a href="witness_rig.html" class="btn btn-lg">Explore the proof</a>
+            <a href="#try" class="btn-primary btn-lg">Get the prompts</a>
+            <a href="#example" class="btn btn-lg">See an everyday example</a>
           </div>
         </div>
       </div>
 
       <figure class="motion" aria-labelledby="plate-cap">
         <div class="plate-heads">
-          <span><i class="ink-dot eye"></i><b>What you see</b><i>two good walks</i></span>
-          <span><i class="ink-dot math"></i><b>What the forces say</b><i>one is held up by an invisible hand</i></span>
+          <span><i class="ink-dot eye"></i><b>What you see</b><em>a perfect lift</em></span>
+          <span><i class="ink-dot math"></i><b>What the forces say</b><em id="force-head">the cup would slip</em></span>
         </div>
         <div class="plate-stage" id="plate-stage">
-          <canvas id="plate" role="img" aria-label="Repeated exposures of two walking robots. On the left both look natural. On the right, a force analysis shows Arm C’s balance point leaving its foot by up to 15.6 centimetres while Arm D’s never leaves."></canvas>
-          <div class="lane-label" id="lane-c"><span><b>Arm C.</b> <span class="wide">Told to be smooth</span><span class="tight">“Be smooth”</span></span><span class="verdict bad"><span class="wide">15.6 cm off balance, 1.49 m/s² of push from nowhere</span><span class="tight">15.6 cm off balance</span></span></div>
-          <div class="lane-label" id="lane-d"><span><b>Arm D.</b> <span class="wide">Told to obey Newton</span><span class="tight">“Obey Newton”</span></span><span class="verdict ok"><span class="wide">0.00 cm, 0.00 m/s². It holds itself up</span><span class="tight">0.00 cm. Holds itself</span></span></div>
+          <canvas id="plate" role="img" aria-label="Repeated exposures of a robot hand carrying a cup in an arc. On the left it looks perfect. On the right, a force drawing shows how much of the cup friction can really hold."></canvas>
           <div class="gate" id="gate" role="slider" tabindex="0" aria-label="Divider between what you see and what the forces say" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Half and half">
             <span class="grip"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M8 6 3 11l5 5M14 6l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></span>
           </div>
+          <div class="plate-key" id="plate-key"></div>
+        </div>
+        <div class="grip-row">
+          <div class="seg" role="group" aria-label="How hard the hand grips the cup">
+            <button type="button" data-grip="0.6" aria-pressed="true">Too soft</button><button type="button" data-grip="1" aria-pressed="false">Just right</button><button type="button" data-grip="2.4" aria-pressed="false">Too hard</button>
+          </div>
+          <p class="grip-say" id="grip-say" role="status" aria-live="polite"></p>
         </div>
         <figcaption class="plate-cap" id="plate-cap">
-          <p>Two robots built from the same prompt, replayed from their measured poses. Red below the ground line is how far each one’s balance point strays from its foot. <button type="button" class="linkish" id="plate-toggle">Pause</button></p>
-          <p>Drag the divider, or use the arrow keys</p>
+          <p>Change the grip or drag the divider: the picture on the left never changes. Red below the table marks where a real cup would fail. Replayed from the <a href="robot_grasp.html">full cup demo</a>, seen from the front<span id="stretch-note"></span>. <button type="button" class="linkish" id="plate-toggle">Pause</button></p>
         </figcaption>
       </figure>
     </section>
 
-    <!-- Direction 1: eye to math -->
+    <section class="wrap gets" aria-labelledby="h-gets">
+      <h2 id="h-gets">What you do, and what you get</h2>
+      <ol>
+        <li><h3>Paste a prompt into the AI you already use</h3><p>It’s plain text, free to copy. There’s nothing to install.</p></li>
+        <li><h3>Cross out what it assumed wrongly</h3><p>The prompt asks it to list its assumptions first, then write a test you can run that hunts for failures.</p></li>
+        <li><h3>Look at the picture</h3><p>It marks where the answer holds and where it breaks, so you can judge it without reading the math.</p></li>
+      </ol>
+    </section>
+
+    <!-- An everyday example, start to finish. The code shown is examples/login_limiter, word for word. -->
+    <section class="band wrap" id="example" aria-labelledby="h-example">
+      <div class="band-head">
+        <h2 id="h-example">It passed every test.<br />Ten tries still got through.</h2>
+        <p>An everyday example, start to finish: a login page that should slow down anyone guessing passwords.</p>
+      </div>
+      <div class="case">
+        <div class="case-story">
+          <h3>1. You ask for something ordinary</h3>
+          <p class="ask">“Limit each account to 5 password tries a minute.”</p>
+          <h3 id="code-head">2. The code looks right, and its tests pass</h3>
+          <pre class="code" tabindex="0" aria-label="The limiter’s code"><code id="code-first">def allow(self, now):
+    minute = now // 60
+    if minute != self.minute:
+        self.minute, self.tries = minute, 0
+    if self.tries &gt;= LIMIT:
+        return False
+    self.tries += 1
+    return True</code><code id="code-fixed" hidden>def allow(self, now):
+    while self.recent and now - self.recent[0] &gt;= 60:
+        self.recent.popleft()
+    if len(self.recent) &gt;= LIMIT:
+        return False
+    self.recent.append(now)
+    return True</code></pre>
+          <ul class="ticks"><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.5 3.6 3.6L13.5 4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Allows five tries</li><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.5 3.6 3.6L13.5 4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Blocks the sixth</li><li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.5 3.6 3.6L13.5 4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>Opens again a minute later</li></ul>
+        </div>
+        <div class="case-fix">
+          <h3>4. The fix is one idea</h3>
+          <p>Count the last 60 seconds, not the clock minute. The same check then finds no timing that breaks it.</p>
+          <div class="seg" role="group" aria-label="Which version to check" style="margin-top:14px"><button type="button" data-version="first" aria-pressed="true">First version</button><button type="button" data-version="fixed" aria-pressed="false">After the fix</button></div>
+        </div>
+        <div class="case-check">
+          <h3>3. The check tries 3,540 timings, not one</h3>
+          <p class="burst-say" id="burst-say" role="status" aria-live="polite"></p>
+          <canvas id="burst" role="img" aria-label="Ten password tries on a clock, showing which got through"></canvas>
+          <div class="case-ctl">
+            <div><label for="sl-start">First try lands<output id="val-start"></output></label><input id="sl-start" type="range" min="0" max="59" step="1" value="59" /></div>
+            <div><label for="sl-span">Ten tries take<output id="val-span"></output></label><input id="sl-span" type="range" min="1" max="59" step="1" value="2" /></div>
+          </div>
+          <canvas id="timings" role="img" aria-label="Map of every start time and burst length. Red marks timings where more than five tries get through."></canvas>
+          <p class="panel-hint" style="margin-top:8px" id="timings-cap"></p>
+        </div>
+      </div>
+      <div class="band-foot">
+        <p>We wrote this example ourselves to keep it short. The code, tests and check are in <a href="../examples/login_limiter/README.md" data-repo="examples/login_limiter"><code>examples/login_limiter</code></a>, and <code>python3 check_limiter.py</code> repeats the search.</p>
+        <div class="actions"><a href="bundle_viewer.html?sample=login_limiter" class="btn">Turn it around in the viewer</a><a href="#try" class="btn-primary">Check your own code</a></div>
+      </div>
+    </section>
+
+    <!-- Eye to math -->
     <section class="band wrap" aria-labelledby="h-walk">
       <div class="band-head">
-        <span class="dir eyebrow"><i class="ink-dot eye"></i>From eye <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg> <i class="ink-dot math"></i>to math</span>
-        <h2 id="h-walk">Stop AI from cheating on 3D and visual tasks</h2>
-        <p>One walking-robot prompt, built four times under stricter and stricter checks. Each new check caught the shortcut the last one let through.</p>
+        <h2 id="h-walk">Four robots walk. Only one could stay on its feet.</h2>
+        <p>The same request, built four times under stricter and stricter checks. To stay up, a robot needs its balance point, the target on the ground, under the foot it’s standing on. Red means it isn’t.</p>
       </div>
       <div class="arms">
         <article class="arm">
-          <h3><small>Arm A</small>“Don’t glitch”</h3>
-          <canvas data-arm="A" aria-label="Arm A walking with its balance point marked"></canvas>
+          <h3><small>Robot A</small>“Don’t glitch”</h3>
+          <canvas data-arm="A" aria-label="Robot A walking with its balance point marked"></canvas>
           <span><span class="badge badge-bad">Gamed the check</span></span>
-          <p>Passed the safety check by barely walking: <b>1.12 m</b> strides and <b>1.96 cm/s</b> of toe slip.</p>
+          <p>It passed by barely walking: short steps and sliding toes.</p>
+          <p class="nums">1.12 m strides, 1.96 cm/s of toe slip</p>
         </article>
         <article class="arm">
-          <h3><small>Arm B</small>“Hit exact angles”</h3>
-          <canvas data-arm="B" aria-label="Arm B walking with its balance point marked"></canvas>
+          <h3><small>Robot B</small>“Hit exact angles”</h3>
+          <canvas data-arm="B" aria-label="Robot B walking with its balance point marked"></canvas>
           <span><span class="badge badge-warn">Stiff conveyor belt</span></span>
-          <p>Hit every target, then snapped its feet at <b>275 m/s³</b> along a dead-flat speed rail.</p>
+          <p>It hit every target pose, and its feet snap into place like a machine part.</p>
+          <p class="nums">275 m/s³ of jerk, which is how sharply a movement starts and stops</p>
         </article>
         <article class="arm">
-          <h3><small>Arm C</small>“Be smooth, with a hip wave”</h3>
-          <canvas data-arm="C" aria-label="Arm C walking with its balance point marked"></canvas>
-          <span><span class="badge badge-warn">Caught: scripted sine</span></span>
-          <p>Jerk fell <b>5.1× at 48 frames</b>, to <b>54 m/s³</b>, and it looks right. The force check still found a scripted pelvis: <b>15.6 cm</b> off the sole, <b>1.49 m/s²</b> of phantom push.</p>
+          <h3><small>Robot C</small>“Be smooth”</h3>
+          <canvas data-arm="C" aria-label="Robot C walking with its balance point marked"></canvas>
+          <span><span class="badge badge-bad">Looks right, isn’t</span></span>
+          <p>It looks good. But it would fall over unless something you can’t see kept pushing it.</p>
+          <p class="nums">Balance point 15.6 cm off the foot, 1.49 m/s² of push from nowhere. Jerk is down 5.1× at 48 frames, to 54 m/s³</p>
         </article>
         <article class="arm">
-          <h3><small>Arm D</small>“Obey Newton”</h3>
-          <canvas data-arm="D" aria-label="Arm D walking with its balance point marked"></canvas>
-          <span><span class="badge badge-ok">Physics verified</span></span>
-          <p>Solved from contact forces up: <b>0.00 cm</b>, <b>0.00 m/s²</b>, <b>60%</b> whole-body energy recovery, and <b>68 m/s³</b> of jerk, <b>4.0×</b> less than B.</p>
+          <h3><small>Robot D</small>“Obey Newton”</h3>
+          <canvas data-arm="D" aria-label="Robot D walking with its balance point marked"></canvas>
+          <span><span class="badge badge-ok">Holds itself up</span></span>
+          <p>Every push comes from a foot on the ground, so nothing has to help it.</p>
+          <p class="nums">0.00 cm off the foot, 0.00 m/s² from nowhere, 60% of its energy recovered, 68 m/s³ of jerk, 4.0× less than B</p>
         </article>
       </div>
       <div class="band-foot">
         <div class="sheet-thumb">
-          <img id="walker-hook-img" class="zoomable-hook" src="../assets/hook_walker_comparison.png" width="1820" height="2071" data-caption="Four robots, one prompt: every arm’s render, force trace and measurements (48 frames per cycle)" alt="Measurement sheet for Arms A to D, with 3D renders, balance-point and phantom-push traces, and key numbers" />
+          <img id="walker-hook-img" class="zoomable-hook" src="../assets/hook_walker_comparison.png" width="1820" height="2071" data-caption="Four robots, one request: each one’s render, force trace and measurements (48 frames per cycle)" alt="Measurement sheet for Robots A to D, with 3D renders, balance-point and push traces, and key numbers" />
           <span><button type="button" class="linkish zoom-trigger" data-img="walker-hook-img">Open the full measurement sheet</button></span>
         </div>
-        <div class="actions"><a href="walker_compare.html" class="btn-primary">Scrub all four in 3D</a></div>
-      </div>
-    </section>
-
-    <!-- Direction 2: math to eye -->
-    <section class="band wrap" aria-labelledby="h-delta">
-      <div class="band-head">
-        <span class="dir eyebrow"><i class="ink-dot math"></i>From math <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg> <i class="ink-dot eye"></i>to eye</span>
-        <h2 id="h-delta">See where a fast memory shortcut works, and where it breaks</h2>
-        <p>Some models (Qwen3.5’s DeltaNet layers) keep a running memory. To delete a passage you can replay everything after it, which is exact but slow, or subtract its contribution, which is fast but approximate. The fast way is only safe for so long.</p>
-      </div>
-      <div class="maps">
-        <figure><canvas data-n="8" aria-label="Map at 8 later tokens: the shortcut wins across most of the plane"></canvas><figcaption><span class="rate"><b>92%</b> wins</span>after 8 tokens</figcaption></figure>
-        <figure><canvas data-n="24" aria-label="Map at 24 later tokens: the winning region has shrunk"></canvas><figcaption><span class="rate"><b>57%</b> wins</span>after 24 tokens</figcaption></figure>
-        <figure><canvas data-n="56" aria-label="Map at 56 later tokens: the winning region is a narrow corner"></canvas><figcaption><span class="rate"><b>32%</b> wins</span>after 56 tokens</figcaption></figure>
-        <figure><canvas data-n="264" aria-label="Map at 264 later tokens: almost no winning region remains"></canvas><figcaption><span class="rate"><b>19%</b> wins</span>after 264 tokens</figcaption></figure>
-      </div>
-      <div class="map-key">
-        <span><i style="background:var(--ok);border-radius:50%"></i>Real head where the shortcut won</span>
-        <span><i style="background:var(--bad)"></i>Real head where it lost</span>
-        <span><i style="width:22px;height:12px;background:color-mix(in srgb,var(--ok) 26%,transparent);border-bottom:2px solid var(--fg)"></i>Where the math says it wins</span>
-        <span>Win rates cover all 288 DeltaNet heads, one layer at a time. 72 tests are plotted.</span>
-      </div>
-
-      <div class="gap-grid">
-        <figure class="gap-fig"><canvas id="gap" role="img" aria-label="Error against gate strength for two later tokens. At beta 1.85 the first proven ceiling is 2.00 while the actual error is 0.28; the second proof brings the ceiling down to 0.30."></canvas></figure>
-        <div class="gap-text">
-          <h3>The proof was right. It was also seven times too loose.</h3>
-          <p>Every check passed, so nothing in the numbers complained. Plotted, the empty space was obvious: a ceiling of <b>2.00</b> hovering over a real error of <b>0.28</b>. Sending that one spot back produced a second proof, <b>6.7×</b> tighter, at <b>0.30</b>.</p>
-          <div class="seg" role="group" aria-label="Which proof to show">
-            <button type="button" data-proof="0" aria-pressed="true">First proof</button><button type="button" data-proof="1" aria-pressed="false">After looking at the plot</button>
-          </div>
-          <p style="font-size:14px">This corner (<span class="v">β</span> = 1.85) is theory only. Qwen3.5’s gate always stays below 1.</p>
-        </div>
-      </div>
-
-      <div class="band-foot">
-        <p>On real weights the shortcut wins <b style="color:var(--fg)">92%</b> of single-layer tests at 8 tokens (<b style="color:var(--fg)">91%</b> full model, <b style="color:var(--fg)">72%</b> proved safe) and loses <b style="color:var(--fg)">86%</b> of full-model tests at 264. A rank-4 runtime switch decides <b style="color:var(--fg)">96.2%</b> of cases with an estimated <b style="color:var(--fg)">32×</b> fewer operations and no single-layer errors, though about 1 in 7 of its “run” picks still lose in the full model.</p>
-        <div class="actions"><a href="witness_rig.html" class="btn-primary">Open the proof explorer</a></div>
-      </div>
-    </section>
-
-    <!-- Other domains -->
-    <section class="band wrap" aria-labelledby="h-any">
-      <div class="band-head">
-        <h2 id="h-any">The same method on problems it had never seen</h2>
-        <p>Two demos built cold in unrelated fields, and a viewer for proofs of your own.</p>
-      </div>
-      <div class="sheet">
-        <a href="robot_grasp.html">
-          <div class="shot"><img src="../assets/plates/grasp.jpg" alt="Robot arm holding a ceramic cup above a grid floor" width="960" height="600" /></div>
-          <h3>Robot arm, fragile cup</h3>
-          <p>Grip hard enough to lift, soft enough not to crush: <b>5.40 N</b> of a 12 N limit, <b>73.8%</b> of available friction, no gap at the pads and no phantom lift.</p>
-        </a>
-        <a href="stale_momentum_rig.html">
-          <div class="shot"><img class="on-light" src="../assets/plates/momentum-light.jpg" alt="3D surface of convergence rate against step size and momentum" width="960" height="600" /><img class="on-dark" src="../assets/plates/momentum-dark.jpg" alt="3D surface of convergence rate against step size and momentum" width="960" height="600" /></div>
-          <h3>Momentum with stale gradients</h3>
-          <p>One step of staleness erases momentum’s advantage, and four individually stable settings, cycled, diverge at <b><span class="v">ρ</span> = 1.0116</b>. Backed by <b>124,303</b> checks.</p>
-        </a>
-        <a href="bundle_viewer.html">
-          <div class="shot"><img class="on-light" src="../assets/plates/viewer-light.jpg" alt="Bundle viewer showing a verified surface with pinned witness points" width="960" height="600" /><img class="on-dark" src="../assets/plates/viewer-dark.jpg" alt="Bundle viewer showing a verified surface with pinned witness points" width="960" height="600" /></div>
-          <h3>Your own proof</h3>
-          <p>Drop in any <code>witness_bundle/v1</code> file and get a 3D surface, linked slices and pinned counterexamples. No code, and the file never leaves your machine.</p>
-        </a>
+        <div class="actions"><a href="walker_compare.html" class="btn-primary">Turn all four around in 3D</a></div>
       </div>
     </section>
 
     <!-- Prompts -->
-    <section class="band wrap" aria-labelledby="h-own">
+    <section class="band wrap" id="try" aria-labelledby="h-own">
       <div class="band-head">
         <h2 id="h-own">Try it on your own problem</h2>
-        <p>Start in plain English with any frontier reasoning or coding model. Copy a prompt and change the details.</p>
+        <p>Pick the closest one, copy it into ChatGPT, Claude, Gemini or your coding tool, and change the details. The copied text includes the instructions that tell the AI how to check itself.</p>
       </div>
       <div class="prompts">
         <article class="prompt">
           <div>
-            <h3>“Check my math or systems idea, and let me see it”</h3>
-            <p>Turns a rough algorithm, cache shortcut or bound into a verified proof, then an interactive explorer where you can shake the hidden assumptions.</p>
+            <h3>“Check this code before I trust it”</h3>
+            <p>For limits, locks, caches, schedules and anything else where timing or order matters.</p>
+            <p class="back"><b>You get back:</b> a list of assumptions to correct, a test script to run, and the exact input that breaks it, if there is one.</p>
           </div>
           <blockquote>
-            <p id="p1">I think my caching shortcut stays accurate on short follow-ups but breaks on long ones. First show me your 5-bullet assumptions check, compile and verify when it beats doing nothing, and then build an interactive 3D explorer so I can inspect the real-world safe zone.</p>
-            <footer><span class="goal-num">Proof and 3D explorer</span><button type="button" class="btn btn-sm copy-prompt" data-target="p1">Copy prompt</button></footer>
+            <p id="p0">My login page should allow at most 5 password tries a minute. Here is my code: [paste it]. First show me what you’re assuming so I can correct it. Then check every timing, not just a few, and draw me a map of where the limit holds and where it breaks.</p>
+            <footer><span class="goal-num">Checked code</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p0">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p0" data-file="01_formal_proof_compiler.md">Copy full prompt</button></div></footer>
           </blockquote>
         </article>
         <article class="prompt">
           <div>
-            <h3>“Build a 3D, physics or visual thing without the AI cheating”</h3>
-            <p>Replaces “make it smooth” with physical smoothness and energy checks, cameras the model never sees while optimizing, and motion-trail audits.</p>
+            <h3>“Check my math or systems idea, and let me see it”</h3>
+            <p>For a shortcut, formula or rule of thumb you think holds.</p>
+            <p class="back"><b>You get back:</b> a proof or a counterexample, a script that checks it, and a 3D chart you can poke at.</p>
+          </div>
+          <blockquote>
+            <p id="p1">I think my caching shortcut stays accurate on short follow-ups but breaks on long ones. First show me your 5-bullet assumptions check, compile and verify when it beats doing nothing, and then build an interactive 3D explorer so I can inspect the real-world safe zone.</p>
+            <footer><span class="goal-num">Proof and 3D chart</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p1">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p1" data-file="01_formal_proof_compiler.md">Copy full prompt</button></div></footer>
+          </blockquote>
+        </article>
+        <article class="prompt">
+          <div>
+            <h3>“Build something that moves, without cheating”</h3>
+            <p>For 3D scenes, animation and physics, where a script can fake what the forces wouldn’t allow.</p>
+            <p class="back"><b>You get back:</b> the scene, a script that measures it, and views from cameras the AI didn’t tune for.</p>
           </div>
           <blockquote>
             <p id="p2">Build an interactive 3D physics animation of a robotic arm picking up a fragile cup. Use physical smoothness and energy checks plus hidden side and top cameras so it can’t cheat by barely moving—show me motion trails so I can point out 2–3 things that look off.</p>
-            <footer><span class="goal-num">Visual loop with anti-cheat checks</span><button type="button" class="btn btn-sm copy-prompt" data-target="p2">Copy prompt</button></footer>
+            <footer><span class="goal-num">Animation that obeys physics</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p2">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p2" data-file="03_visual_physics_ratchet.md">Copy full prompt</button></div></footer>
           </blockquote>
         </article>
         <article class="prompt">
           <div>
             <h3>“Tell me what I’m missing before I commit”</h3>
-            <p>Steps outside your framing to find variables you merged by accident, dangerous multi-factor corners, and real-world blind spots.</p>
+            <p>For a big decision, before there is anything to test.</p>
+            <p class="back"><b>You get back:</b> things you treated as one that are really two, risky combinations, and guesses to check first.</p>
           </div>
           <blockquote>
             <p id="p3">Zoom out and step outside my framing on this architecture choice. What independent variables am I collapsing together, what 3-way edge cases could surprise us, and where might a clean paper analysis glide over messy real-world behavior?</p>
-            <footer><span class="goal-num">Blind-spot audit</span><button type="button" class="btn btn-sm copy-prompt" data-target="p3">Copy prompt</button></footer>
+            <footer><span class="goal-num">List of blind spots</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p3">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p3" data-file="04_think_deeper_reframe.md">Copy full prompt</button></div></footer>
           </blockquote>
+        </article>
+        <article class="viewer-row">
+          <div>
+            <h3>Got a result file back?</h3>
+            <p>If the AI saved its result as a <code>witness_bundle/v1</code> file, drop it in the viewer. You get a 3D chart, a map and the failures marked, and the file never leaves your computer.</p>
+            <a href="bundle_viewer.html" class="btn">Open the viewer</a>
+          </div>
+          <a href="bundle_viewer.html" class="shot" tabindex="-1" aria-hidden="true"><img class="on-light" src="../assets/plates/viewer-light.jpg" alt="" width="960" height="600" /><img class="on-dark" src="../assets/plates/viewer-dark.jpg" alt="" width="960" height="600" /></a>
         </article>
       </div>
       <div class="install">
         <div>
-          <h3 style="font-size:20px">Or install the four skills</h3>
-          <p>For coding agents on your machine. In a web chat, Cursor or Windsurf, paste a file from <a href="../prompts/README.md"><code>prompts/</code></a> instead.</p>
+          <h3 style="font-size:20px">Use a coding agent on your own machine?</h3>
+          <p>Install the four skills from <a href="../README.md" data-repo="">this repository</a> and skip the pasting. All the prompts are in <a href="../prompts/README.md" data-repo="prompts"><code>prompts/</code></a>.</p>
         </div>
         <div class="cmds">
+          <div class="cmd" id="clone-row" hidden><span>First</span><code id="i0"></code><button type="button" class="btn btn-sm copy-prompt" data-target="i0">Copy</button></div>
           <div class="cmd"><span>macOS, Linux</span><code id="i1">./scripts/install_skills.sh</code><button type="button" class="btn btn-sm copy-prompt" data-target="i1">Copy</button></div>
           <div class="cmd"><span>Windows</span><code id="i2">.\scripts\install_skills.ps1</code><button type="button" class="btn btn-sm copy-prompt" data-target="i2">Copy</button></div>
         </div>
@@ -394,6 +450,57 @@
         </div>
       </details>
     </section>
+
+    <!-- Math to eye, for people who know the field -->
+    <section class="advanced" aria-labelledby="h-adv">
+      <div class="wrap">
+        <div class="band-head">
+          <span class="level eyebrow">Advanced</span>
+          <h2 id="h-adv">For people who work on machine learning</h2>
+          <p>Two research results checked the same way. If the words below aren’t familiar, you haven’t missed anything you need.</p>
+        </div>
+
+        <h3 class="topic" id="h-delta">When can a model forget a passage the fast way?</h3>
+        <p>Some models (Qwen3.5’s DeltaNet layers) keep a running memory. To delete a passage you can replay everything after it, which is exact but slow, or subtract its contribution, which is fast but approximate. The more text that follows, the less often the shortcut works.</p>
+        <div class="maps">
+          <figure><canvas data-n="8" aria-label="Map at 8 later tokens: the shortcut wins across most of the plane"></canvas><figcaption><span class="rate"><b>92%</b> wins</span>after 8 tokens</figcaption></figure>
+          <figure><canvas data-n="24" aria-label="Map at 24 later tokens: the winning region has shrunk"></canvas><figcaption><span class="rate"><b>57%</b> wins</span>after 24 tokens</figcaption></figure>
+          <figure><canvas data-n="56" aria-label="Map at 56 later tokens: the winning region is a narrow corner"></canvas><figcaption><span class="rate"><b>32%</b> wins</span>after 56 tokens</figcaption></figure>
+          <figure><canvas data-n="264" aria-label="Map at 264 later tokens: almost no winning region remains"></canvas><figcaption><span class="rate"><b>19%</b> wins</span>after 264 tokens</figcaption></figure>
+        </div>
+        <div class="map-key">
+          <span><i style="background:var(--ok);border-radius:50%"></i>Real head where the shortcut won</span>
+          <span><i style="background:var(--bad)"></i>Real head where it lost</span>
+          <span><i style="width:22px;height:12px;background:color-mix(in srgb,var(--ok) 26%,transparent);border-bottom:2px solid var(--fg)"></i>Where a simplified model says it wins</span>
+        </div>
+        <p class="map-note">Win rates cover all 288 heads, one layer at a time, and 72 tests are plotted. The green area assumes one fixed gate for every token. Real gates vary, so <span id="map-miss">14 of the 72</span> land on the other side of the line, including the red square inside the green at 264 tokens.</p>
+
+        <div class="gap-grid">
+          <figure class="gap-fig"><canvas id="gap" role="img" aria-label="Error against gate strength for two later tokens. At beta 1.85 the first proven ceiling is 2.00 while the actual error is 0.28; the second proof brings the ceiling down to 0.30."></canvas></figure>
+          <div class="gap-text">
+            <h3>The proof was right. It was also seven times too loose.</h3>
+            <p>Every check passed, so nothing in the numbers complained. Plotted, the empty space was obvious. Sending that one spot back produced a second proof, <b>6.7×</b> tighter.</p>
+            <div class="seg" role="group" aria-label="Which proof to show">
+              <button type="button" data-proof="0" aria-pressed="true">First proof</button><button type="button" data-proof="1" aria-pressed="false">After looking at the plot</button>
+            </div>
+            <p style="font-size:14px">This corner (<span class="v">β</span> = 1.85) is theory only. Qwen3.5’s gate always stays below 1.</p>
+          </div>
+        </div>
+
+        <div class="band-foot">
+          <p>On real weights the shortcut wins 92% of single-layer tests at 8 tokens (91% through the full model, 72% proved safe) and loses 86% of full-model tests at 264. A rank-4 runtime switch decides 96.2% of cases with an estimated 32× fewer operations and no single-layer errors, though about 1 in 7 of its “run” picks still lose in the full model.</p>
+          <div class="actions"><a href="witness_rig.html" class="btn-primary">Open the memory proof</a></div>
+        </div>
+
+        <div class="sheet">
+          <a href="stale_momentum_rig.html">
+            <div class="shot"><img class="on-light" src="../assets/plates/momentum-light.jpg" alt="3D surface of convergence rate against step size and momentum" width="960" height="600" /><img class="on-dark" src="../assets/plates/momentum-dark.jpg" alt="3D surface of convergence rate against step size and momentum" width="960" height="600" /></div>
+            <div><h3>Momentum stops helping when gradients arrive late</h3>
+            <p>One step of delay erases momentum’s advantage. Stranger still, four settings that are each stable alone blow up when you cycle through them (<b><span class="v">ρ</span> = 1.0116</b>). Backed by 124,303 checks.</p></div>
+          </a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>VPB.footer()</script>
@@ -403,17 +510,138 @@
       <span id="lb-cap"></span>
       <button id="lb-close" type="button" class="btn btn-sm">Close</button>
     </div>
-    <img id="lb-img" class="lb-img" src="" alt="" />
+    <div class="lb-pan"><img id="lb-img" class="lb-img" src="" alt="" /></div>
   </dialog>
 
   <script src="system/walker-engines.js"></script>
   <script src="system/motion-plate.js"></script>
+  <script src="system/cup-physics.js"></script>
+  <script src="system/cup-plate.js"></script>
   <script>
   (() => {
     'use strict';
     const $ = id => document.getElementById(id);
     const reduced = VPB.reducedMotion();
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    let t = 4.62, playing = !reduced, running = false; // one clock for everything that moves
+
+    // ------------------------------------------------------------------ hero: the cup, seen and checked
+    const stage = $('plate-stage');
+    const div = VPB.divider(stage, $('gate'), { value: reduced ? .5 : 1, left: 'what you see', right: 'what the forces say', onMove: () => { if (!running) drawPlate(); } });
+    const plate = CupPlate.plate({ canvas: $('plate'), divider: () => div.value });
+    if (window.matchMedia('(max-width: 760px)').matches) stage.after($('plate-key'));
+    const small = window.matchMedia('(max-width: 760px)'), key = $('plate-key');
+    function drawPlate() {
+      plate.draw(CupPlate.swing(t));
+      if (small.matches) { key.style.left = ''; key.style.opacity = 1; return; } // the key follows the divider while there is room for it
+      const w = stage.clientWidth; key.style.left = `${div.value * w + 40}px`; key.style.opacity = (1 - div.value) * w > 480 && div.value > .22 ? 1 : 0;
+    }
+    function setGrip(grip) {
+      plate.setGrip(grip); drawPlate();
+      document.querySelectorAll('[data-grip]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.grip === grip)));
+      const a = CupPhysics.audit(grip), { CRACK } = CupPhysics;
+      const [head, say] = a.used > 1
+        ? ['the cup would slip', `<b class="bad">It would slip.</b> At its worst moment this grip gives only ${Math.round(100 / a.used)}% of the friction the lift needs, and nothing real makes up the rest. The picture shows a perfect lift anyway.`]
+        : a.force > CRACK
+          ? ['the cup would crack', `<b class="bad">It would crack.</b> The hand squeezes with ${a.force.toFixed(1)} newtons, and this cup breaks at ${CRACK}. The picture shows a perfect lift anyway.`]
+          : ['the cup is held', `<b class="ok">This one would work.</b> The hand squeezes with ${a.force.toFixed(1)} newtons, enough to hold the cup with ${Math.round(100 * (1 - a.used))}% to spare and well under the ${CRACK} that would crack it.`];
+      key.innerHTML = a.used > 1 ? '<span><i class="none"></i>Load that nothing holds</span><span><i></i>Load that friction holds</span>'
+        : a.force > CRACK ? '<span><i class="red"></i>Squeezed until it cracks</span>' : '<span><i></i>Friction holds the whole load</span>';
+      $('force-head').textContent = head; $('grip-say').innerHTML = say;
+    }
+    document.querySelectorAll('[data-grip]').forEach(b => b.addEventListener('click', () => { if (div.value > .85) div.glideTo(.5, 700); div.touched = true; setGrip(+b.dataset.grip); }));
+    $('plate-toggle').textContent = playing ? 'Pause' : 'Play';
+    $('plate-toggle').addEventListener('click', () => { playing = !playing; $('plate-toggle').textContent = playing ? 'Pause' : 'Play'; });
+
+    // ------------------------------------------------------------------ everyday example: the two limiters, as in examples/login_limiter
+    const PROMISE = 5, TRIES = 10;
+    const LIMITERS = {
+      first() { let minute = null, tries = 0; return now => { const m = Math.floor(now / 60); if (m !== minute) { minute = m; tries = 0; } if (tries >= PROMISE) return false; tries++; return true; }; },
+      fixed() { const recent = []; return now => { while (recent.length && now - recent[0] >= 60) recent.shift(); if (recent.length >= PROMISE) return false; recent.push(now); return true; }; }
+    };
+    /** Ten evenly spaced tries: which got through, and the most in any 60 seconds. */
+    function attack(version, start, span) {
+      const allow = LIMITERS[version](), at = Array.from({ length: TRIES }, (_, i) => start + i * span / (TRIES - 1)), ok = at.map(allow);
+      const through = at.filter((_, i) => ok[i]);
+      return { at, ok, most: Math.max(...through.map(a => through.filter(u => a <= u && u < a + 60).length)) };
+    }
+    const grids = {};
+    function grid(version) {
+      if (grids[version]) return grids[version];
+      const most = []; let broken = 0;
+      for (let w = 1; w < 60; w++) for (let s = 0; s < 60; s++) { const m = attack(version, s, w).most; most.push(m); if (m > PROMISE) broken++; }
+      return (grids[version] = { most, broken });
+    }
+    let version = 'first', start = 59, span = 2;
+    const clock = v => { const s = Math.round(v); return `8:0${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+    function drawBurst() {
+      const cv = $('burst'), w = cv.clientWidth, h = cv.clientHeight, ctx = VPB.fit(cv, w, h);
+      const T = VPB.tokens('surface', 'bg', 'fg', 'muted', 'line', 'line-2', 'bad', 'bad-ink', 'ok', 'ok-ink');
+      const { at, ok, most } = attack(version, start, span), broke = most > PROMISE;
+      const pad = Math.max(.5, span * .16), a = start - pad, b = start + span + pad, X = v => 12 + (v - a) / (b - a) * (w - 24), y = 82, r = Math.min(13, (w - 24) * .72 / (TRIES * 2.3));
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = T.fg; ctx.fillRect(0, y + 24, w, 1.5);
+      if (a < 60 && b > 60 && version === 'first') { // where the first version forgets
+        const x = X(60); ctx.fillStyle = T.surface; ctx.fillRect(x, 26, w - x, y - 2); ctx.fillStyle = T.fg; ctx.fillRect(x - 1, 26, 2, y - 2);
+        const right = x < w - 170;
+        VPB.label(ctx, 'the count starts again', right ? x + 7 : x - 7, 40, { px: 13, w: 560, align: right ? 'left' : 'right', color: T.fg });
+      }
+      const ink = broke ? T.bad : T.ok;
+      let n = 0;
+      at.forEach((v, i) => {
+        const x = X(v);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+        if (ok[i]) { ctx.fillStyle = ink; ctx.fill(); n++; if (r > 8) VPB.label(ctx, String(n), x, y + 4.5, { px: 12.5, w: 660, align: 'center', color: T.bg }); }
+        else { ctx.fillStyle = T.bg; ctx.fill(); ctx.strokeStyle = T['line-2']; ctx.lineWidth = 1.6; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - r * .4, y - r * .4); ctx.lineTo(x + r * .4, y + r * .4); ctx.moveTo(x + r * .4, y - r * .4); ctx.lineTo(x - r * .4, y + r * .4); ctx.stroke(); }
+      });
+      const marks = [start, start + span]; if (a < 60 && b > 60 && Math.min(X(60) - X(start), X(start + span) - X(60)) > 66) marks.push(60);
+      for (const m of marks) { ctx.fillStyle = T.fg; ctx.fillRect(X(m) - .75, y + 24, 1.5, 6); VPB.label(ctx, clock(m), X(m), y + 46, { px: 13, align: 'center', color: T.muted }); }
+      VPB.label(ctx, 'Filled: got through', 0, h - 5, { px: 13, color: T.muted }); VPB.label(ctx, 'Crossed out: blocked', w, h - 5, { px: 13, align: 'right', color: T.muted });
+      $('burst-say').innerHTML = `Ten tries in ${span} second${span === 1 ? '' : 's'}. <span class="${broke ? 'bad' : 'ok'}">${most === TRIES ? 'All ten' : `${['', '', '', '', '', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][most]}`} get through</span>${broke ? ', and the promise was five.' : ', as promised.'}`;
+      $('val-start').textContent = `${start} s past the minute`; $('val-span').textContent = `${span} s`;
+    }
+    const PLOT = { L: 46, R: 8, T: 8, B: 44 };
+    function drawTimings() {
+      const cv = $('timings'), w = cv.clientWidth, h = cv.clientHeight, ctx = VPB.fit(cv, w, h);
+      const T = VPB.tokens('surface', 'bg', 'fg', 'muted', 'line', 'line-2', 'bad', 'bad-ink', 'bad-bg', 'ok', 'ok-ink');
+      const pw = w - PLOT.L - PLOT.R, ph = h - PLOT.T - PLOT.B, X = s => PLOT.L + (s + .5) / 60 * pw, Y = v => PLOT.T + ph - (v - .5) / 59 * ph;
+      const { most, broken } = grid(version), cw = pw / 60, ch = ph / 59;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = `color-mix(in srgb, ${T.ok} 20%, ${T.surface})`; ctx.fillRect(PLOT.L, PLOT.T, pw, ph);
+      for (let j = 0; j < 59; j++) for (let i = 0; i < 60; i++) {
+        const m = most[j * 60 + i]; if (m <= PROMISE) continue;
+        ctx.fillStyle = `color-mix(in srgb, ${T.bad} ${34 + (m - 6) * 14}%, ${T.surface})`;
+        ctx.fillRect(PLOT.L + i * cw, PLOT.T + ph - (j + 1) * ch, cw + .6, ch + .6);
+      }
+      ctx.strokeStyle = T['line-2']; ctx.lineWidth = 1; ctx.strokeRect(PLOT.L + .5, PLOT.T + .5, pw - 1, ph - 1);
+      const tick = { px: 12.5, color: T.muted };
+      for (const s of [0, 15, 30, 45, 59]) VPB.label(ctx, String(s), X(s), h - 28, { ...tick, align: 'center' });
+      for (const v of [1, 20, 40, 59]) VPB.label(ctx, String(v), PLOT.L - 7, Y(v) + 4, { ...tick, align: 'right' });
+      VPB.label(ctx, 'First try lands, seconds past the minute', PLOT.L + pw / 2, h - 7, { px: 13, align: 'center', color: T.muted });
+      ctx.save(); ctx.translate(13, PLOT.T + ph / 2); ctx.rotate(-Math.PI / 2); VPB.label(ctx, 'Seconds the ten tries take', 0, 0, { px: 13, align: 'center', color: T.muted }); ctx.restore();
+      const tag = (s, x, y, o) => { const tw = VPB.label(ctx, s, 0, 0, { ...o, dry: true }), x0 = o.align === 'right' ? x - tw : x; ctx.fillStyle = T.bg; ctx.globalAlpha = .9; ctx.beginPath(); ctx.roundRect(x0 - 6, y - 15, tw + 12, 21, 3); ctx.fill(); ctx.globalAlpha = 1; VPB.label(ctx, s, x, y, o); };
+      if (version === 'first') {
+        tag('More than 5 get through', PLOT.L + pw - 16, PLOT.T + 30, { px: 14, w: 640, align: 'right', color: T['bad-ink'] });
+        tag('Never more than 5', PLOT.L + 16, PLOT.T + ph * .56, { px: 14, w: 640, color: T['ok-ink'] });
+      } else tag('Never more than 5, at any timing', PLOT.L + 16, PLOT.T + 30, { px: 14, w: 640, color: T['ok-ink'] });
+      // the one start the tests used
+      const tx = X(0), ty = Y(4); ctx.strokeStyle = T.fg; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(tx + 7, ty - 4); ctx.lineTo(tx + 24, ty - 20); ctx.stroke();
+      ctx.fillStyle = T.fg; ctx.fillRect(tx - 4.5, ty - 4.5, 9, 9); tag('The tests only tried here', tx + 32, ty - 18, { px: 13.5, w: 600, color: T.fg });
+      const px = X(start), py = Y(span); // the burst drawn above
+      ctx.strokeStyle = T.bg; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = T.fg; ctx.lineWidth = 2.6; ctx.stroke();
+      $('timings-cap').textContent = `All ${most.length.toLocaleString('en-US')} timings at whole seconds: ${broken ? `${broken.toLocaleString('en-US')} break the promise, and the darkest red lets all ten through` : 'none break the promise'}. Drag the ring to try one.`;
+    }
+    function setBurst(s, v) { start = clamp(Math.round(s), 0, 59); span = clamp(Math.round(v), 1, 59); $('sl-start').value = start; $('sl-span').value = span; VPB.syncRanges(document.querySelector('.case-ctl')); drawBurst(); drawTimings(); }
+    function setVersion(v) {
+      version = v; document.querySelectorAll('[data-version]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.version === v)));
+      $('code-first').hidden = v !== 'first'; $('code-fixed').hidden = v === 'first'; drawBurst(); drawTimings();
+    }
+    document.querySelectorAll('[data-version]').forEach(b => b.addEventListener('click', () => setVersion(b.dataset.version)));
+    $('sl-start').addEventListener('input', e => setBurst(+e.target.value, span)); $('sl-span').addEventListener('input', e => setBurst(start, +e.target.value));
+    const pick = e => { const r = $('timings').getBoundingClientRect(); setBurst((e.clientX - r.left - PLOT.L) / (r.width - PLOT.L - PLOT.R) * 60 - .5, (1 - (e.clientY - r.top - PLOT.T) / (r.height - PLOT.T - PLOT.B)) * 59 + .5); };
+    $('timings').addEventListener('pointerdown', e => { $('timings').setPointerCapture(e.pointerId); pick(e); });
+    $('timings').addEventListener('pointermove', e => { if (e.buttons) pick(e); });
 
     // ------------------------------------------------------------------ walkers, measured once
     const W = window.WalkerEngines, MP = window.MotionPlate;
@@ -423,46 +651,7 @@
       arms[k] = { pose: eng.getPose, phys: W.computeNewtonianCycle(eng, 48) };
     }
 
-    // ------------------------------------------------------------------ hero plate
-    const stage = $('plate-stage'), gate = $('gate');
-    let g = reduced ? .5 : 1, t = .25, playing = !reduced, touched = false;
-    const plate = MP.plate({ canvas: $('plate'), lanes: [arms.C, arms.D], divider: () => g });
-
-    function placeGate() {
-      gate.style.left = `${g * 100}%`;
-      const pct = Math.round(g * 100);
-      gate.setAttribute('aria-valuenow', pct);
-      gate.setAttribute('aria-valuetext', pct > 96 ? 'Showing what you see' : pct < 4 ? 'Showing what the forces say' : `${pct}% what you see, ${100 - pct}% what the forces say`);
-      const box = stage.getBoundingClientRect().width;
-      document.querySelectorAll('.verdict').forEach(v => { v.style.opacity = (1 - g) * box > Math.min(150, box * .4) ? 1 : 0; });
-    }
-    const setGate = v => { g = clamp(v, 0, 1); placeGate(); if (!running) plate.draw(t); };
-    const fromEvent = e => { const r = stage.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
-    gate.addEventListener('pointerdown', e => { touched = true; gate.setPointerCapture(e.pointerId); gate._drag = true; e.preventDefault(); gate.focus({ preventScroll: true }); });
-    gate.addEventListener('pointermove', e => { if (gate._drag) setGate(fromEvent(e)); });
-    for (const ev of ['pointerup', 'pointercancel']) gate.addEventListener(ev, () => { gate._drag = false; });
-    gate.addEventListener('keydown', e => {
-      const step = e.shiftKey ? .15 : .04;
-      const to = { ArrowLeft: g - step, ArrowDown: g - step, ArrowRight: g + step, ArrowUp: g + step, Home: 0, End: 1 }[e.key];
-      if (to === undefined) return;
-      e.preventDefault(); touched = true; setGate(to);
-    });
-    let glide = null;
-    const glideTo = (to, ms) => { const a = g, t0 = performance.now(); glide = now => { const u = clamp((now - t0) / ms, 0, 1); g = a + (to - a) * (u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2); placeGate(); if (u >= 1) glide = null; }; };
-    stage.addEventListener('click', e => { if (gate.contains(e.target)) return; touched = true; if (reduced) setGate(fromEvent(e)); else glideTo(fromEvent(e), 420); });
-
-    $('plate-toggle').textContent = playing ? 'Pause' : 'Play';
-    $('plate-toggle').addEventListener('click', () => { playing = !playing; $('plate-toggle').textContent = playing ? 'Pause' : 'Play'; });
-
-    function layoutPlate() {
-      plate.resize();
-      const h = stage.clientHeight / 2;
-      $('lane-c').style.top = '6px';
-      $('lane-d').style.top = `${h + 6}px`;
-      placeGate(); plate.draw(t);
-    }
-
-    // ------------------------------------------------------------------ four arms, small
+    // ------------------------------------------------------------------ four robots, small
     const cells = [...document.querySelectorAll('canvas[data-arm]')].map(cv => ({ cv, arm: arms[cv.dataset.arm] }));
     const TRACE_MAX = 32, LIMIT = 2.5;
     function drawCell({ cv, arm }, time) {
@@ -496,8 +685,8 @@
       const pass = arm.phys.maxZmpCm <= LIMIT;
       ctx.fillStyle = pass ? T.ok : T.bad; ctx.fillRect(0, base - 1, w, 2);
       const px = ((time % 2) / 2) * w; ctx.fillStyle = T.fg; ctx.fillRect(px - .75, top - 6, 1.5, base - top + 10);
-      VPB.label(ctx, `Off the sole: ${gr.off.toFixed(1)} cm`, 0, h - 4, { px: 13, w: 560, color: caught ? T.bad : T.muted });
-      VPB.label(ctx, `peak ${pass ? arm.phys.maxZmpCm.toFixed(2) : arm.phys.maxZmpCm.toFixed(1)}`, w, h - 4, { px: 13, w: 500, align: 'right', color: T.muted });
+      VPB.label(ctx, `Off the foot: ${gr.off.toFixed(1)} cm`, 0, h - 4, { px: 13, w: 560, color: caught ? T.bad : T.muted });
+      VPB.label(ctx, `worst ${pass ? arm.phys.maxZmpCm.toFixed(2) : arm.phys.maxZmpCm.toFixed(1)}`, w, h - 4, { px: 13, w: 500, align: 'right', color: T.muted });
     }
 
     // ------------------------------------------------------------------ shrinking safe zone (same equations as the proof explorer)
@@ -553,6 +742,9 @@
       ctx.save(); ctx.translate(13, 1 + ph / 2); ctx.rotate(-Math.PI / 2); VPB.label(ctx, w > 210 ? 'Overlap with deleted text *μ*' : 'Overlap *μ*', 0, 0, { px: 12.5, align: 'center', color: T.muted }); ctx.restore();
     }
 
+    // points that fall on the wrong side of the simplified model's line
+    $('map-miss').textContent = `${HEADS.filter(([n, b, m, won]) => (margin(b, m, n) > 0) !== !!won).length} of the ${HEADS.length}`;
+
     // ------------------------------------------------------------------ the gap a picture exposed (n = 2, μ = 1, γ = 1)
     let proof = 0; // 0 = first ceiling, 1 = tightened
     const exact = b => 1 - (1 - b) ** 2;
@@ -561,12 +753,12 @@
     function drawGap() {
       const cv = $('gap'), w = cv.clientWidth, h = cv.clientHeight, ctx = VPB.fit(cv, w, h);
       const T = VPB.tokens('surface', 'bg', 'fg', 'muted', 'line', 'line-2', 'c1', 'eye', 'eye-ink', 'eye-bg', 'ok');
-      const L = 34, R = 14, top = 34, B = 34, X = b => L + (b / 2) * (w - L - R), Y = e => top + (1 - e / 2.15) * (h - top - B);
+      const L = 34, R = 14, top = 34, B = 54, X = b => L + (b / 2) * (w - L - R), Y = e => top + (1 - e / 2.15) * (h - top - B);
       ctx.clearRect(0, 0, w, h);
       ctx.strokeStyle = T.line; ctx.lineWidth = 1;
       for (const y of [0, .5, 1, 1.5, 2]) { ctx.beginPath(); ctx.moveTo(L, Math.round(Y(y)) + .5); ctx.lineTo(w - R, Math.round(Y(y)) + .5); ctx.stroke(); VPB.label(ctx, y.toFixed(1), L - 8, Y(y) + 4, { px: 12.5, align: 'right', color: T.muted }); }
       VPB.label(ctx, 'Retrieval error', 0, 14, { px: 13, w: 560, color: T.muted });
-      for (const b of w < 480 ? [0, 1, 2] : [0, .5, 1, 1.5, 2]) VPB.label(ctx, b.toFixed(1), X(b), h - 13, { px: 12.5, align: b === 0 ? 'left' : b === 2 ? 'right' : 'center', color: T.muted });
+      for (const b of w < 480 ? [0, 1, 2] : [0, .5, 1, 1.5, 2]) VPB.label(ctx, b.toFixed(1), X(b), h - 33, { px: 12.5, align: b === 0 ? 'left' : b === 2 ? 'right' : 'center', color: T.muted });
       const ceil = b => ceilA(b) + (ceilB(b) - ceilA(b)) * proof, N = 220;
       ctx.beginPath(); for (let i = 0; i <= N; i++) ctx.lineTo(X(2 * i / N), Y(ceil(2 * i / N))); for (let i = N; i >= 0; i--) ctx.lineTo(X(2 * i / N), Y(exact(2 * i / N))); ctx.closePath();
       ctx.fillStyle = T.eye; ctx.globalAlpha = .2; ctx.fill(); ctx.globalAlpha = 1;
@@ -578,10 +770,12 @@
       const small = w < 480, halo = (s, lx, ly, o) => { ctx.save(); const tw = VPB.label(ctx, s, 0, 0, { ...o, dry: true }), ax = o.align === 'right' ? lx - tw : o.align === 'center' ? lx - tw / 2 : lx; ctx.fillStyle = T.bg; ctx.globalAlpha = .82; ctx.fillRect(ax - 4, ly - 14, tw + 8, 19); ctx.restore(); VPB.label(ctx, s, lx, ly, o); };
       halo('Proven ceiling', X(small ? .74 : .62), Y(ceilA(small ? .74 : .62)) - 14, { px: 14, w: 620, align: 'right', color: T.c1 });
       halo('Actual error', X(1), Y(1) + 26, { px: 14, w: 620, align: 'center', color: T.fg });
-      halo(`${c.toFixed(2)} allowed`, x - 12, Y(c) + (proof > .5 ? -14 : 24), { px: 14, w: 640, align: 'right', color: T.c1 });
-      halo(`${e.toFixed(2)} actual`, x - 12, Y(e) + 24, { px: 14, w: 640, align: 'right', color: T.fg });
+      // both readings sit under the curves, where nothing is drawn
+      const near = c - e < .35, ly = Y(e) + (near ? 40 : 24);
+      halo(`${e.toFixed(2)} actual`, x - 12, ly, { px: 14, w: 640, align: 'right', color: T.fg });
+      halo(`${c.toFixed(2)} allowed`, x - 12, near ? ly - 19 : Y(c) + 24, { px: 14, w: 640, align: 'right', color: T.c1 });
       if (proof < .5) halo('Empty space', x - 12, Y(1.42), { px: 14, w: 620, align: 'right', color: T['eye-ink'] });
-      VPB.label(ctx, 'Gate strength *β*', L + (w - L - R) * (w < 480 ? .26 : .375), h - 13, { px: 12.5, align: 'center', color: T.muted });
+      VPB.label(ctx, 'Gate strength *β*', L + (w - L - R) / 2, h - 9, { px: 12.5, align: 'center', color: T.muted });
     }
     let proofAnim = 0;
     function setProof(to) {
@@ -594,9 +788,9 @@
     document.querySelectorAll('[data-proof]').forEach(b => b.addEventListener('click', () => { proofSeen = true; setProof(+b.dataset.proof); }));
     let proofSeen = reduced;
 
-    // ------------------------------------------------------------------ one clock for everything that moves
+    // ------------------------------------------------------------------ the clock
     const seen = { plate: true, cells: false };
-    let running = false, last = 0, introAt = 0;
+    let last = 0, introAt = 0;
     const watch = (el, cb, opt) => new IntersectionObserver(es => cb(es.some(e => e.isIntersecting)), opt).observe(el);
     watch(stage, v => { seen.plate = v; });
     watch(document.querySelector('.arms'), v => { seen.cells = v; if (v) cells.forEach(c => drawCell(c, t)); });
@@ -605,23 +799,30 @@
     function tick(now) {
       running = true;
       const dt = Math.min(.06, (now - last) / 1000); last = now;
-      if (introAt && !touched && now > introAt) { introAt = 0; glideTo(.5, 1500); }
-      if (glide) glide(now);
-      if (playing && !document.hidden) t = (t + dt) % 10080; // a whole number of strides for every spacing the plate uses
-      if (seen.plate) plate.draw(t);
+      if (introAt && !div.touched && now > introAt) { introAt = 0; div.glideTo(.5, 1500); }
+      div.step(now);
+      if (playing && !document.hidden) t = (t + dt) % 10080; // a whole number of strides and of lifts
+      if (seen.plate) drawPlate();
       if (seen.cells && playing) cells.forEach(c => drawCell(c, t));
       requestAnimationFrame(tick);
     }
-
-    function drawStatic() { cells.forEach(c => drawCell(c, t)); document.querySelectorAll('canvas[data-n]').forEach(drawMap); drawGap(); }
+    function layoutPlate() {
+      plate.resize(); div.place(); drawPlate();
+      $('stretch-note').textContent = plate.stretch > 1.05 ? `, with the sideways move drawn ${plate.stretch.toFixed(1)}× longer to fit your screen` : '';
+    }
+    function drawStatic() { drawBurst(); drawTimings(); cells.forEach(c => drawCell(c, t)); document.querySelectorAll('canvas[data-n]').forEach(drawMap); drawGap(); }
+    setGrip(.6);
     VPB.fontsReady.then(() => {
       layoutPlate(); drawStatic();
       introAt = performance.now() + 1500; last = performance.now(); requestAnimationFrame(tick);
     });
     let rz = 0;
     new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { layoutPlate(); drawStatic(); }); }).observe(document.body);
-    VPB.onTheme(() => { plate.recolor(); plate.draw(t); drawStatic(); });
-    window.__home = { setTime(v) { playing = false; t = v; plate.draw(t); cells.forEach(c => drawCell(c, t)); }, setDivider(v) { touched = true; glide = null; setGate(v); plate.draw(t); }, setProof(v) { proofSeen = true; proofAnim++; proof = v; drawGap(); }, heads: HEADS };
+    VPB.onTheme(() => { plate.recolor(); drawPlate(); drawStatic(); });
+    window.__home = {
+      setTime(v) { playing = false; t = v; drawPlate(); cells.forEach(c => drawCell(c, t)); }, setDivider(v) { div.touched = true; div.stop(); div.set(v); drawPlate(); },
+      setProof(v) { proofSeen = true; proofAnim++; proof = v; drawGap(); }, setGrip, setBurst, setVersion, grid, heads: HEADS, margin
+    };
 
     // ------------------------------------------------------------------ measurement sheet
     const lb = $('lightbox'), sheet = () => { $('walker-hook-img').src = `../assets/hook_walker_comparison${VPB.isDark() ? '-dark' : ''}.png`; };
@@ -633,7 +834,18 @@
     $('lb-close').addEventListener('click', () => lb.close());
     lb.addEventListener('click', e => { if (e.target === lb) lb.close(); });
 
-    document.querySelectorAll('.copy-prompt').forEach(b => b.addEventListener('click', () => VPB.copy(b, $(b.dataset.target).textContent.trim())));
+    // ------------------------------------------------------------------ prompts
+    const request = b => $(b.dataset.target).textContent.trim();
+    document.querySelectorAll('.copy-prompt').forEach(b => b.addEventListener('click', () => VPB.copy(b, request(b))));
+    document.querySelectorAll('.copy-full').forEach(b => b.addEventListener('click', async () => {
+      // the instructions live in prompts/. A page opened straight from disk can't read them, so copy the request alone and say so.
+      let full = null;
+      try { const r = await fetch(`../prompts/${b.dataset.file}`); if (r.ok) full = await r.text(); } catch { /* opened from disk */ }
+      await VPB.copy(b, full ? `${full.trim()}\n\n---\n\n# My problem\n\n${request(b)}\n` : request(b));
+      if (!full) b.textContent = `Copied. Add prompts/${b.dataset.file} above it`;
+    }));
+    const src = VPB.repoUrl();
+    if (src) { $('i0').textContent = `git clone ${src}.git && cd ${src.split('/').pop()}`; $('clone-row').hidden = false; }
   })();
   </script>
 </body>

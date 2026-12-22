@@ -1,52 +1,154 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png" />
-  <img src="assets/banner.png" alt="AI checks the math. Your eyes catch what math hides. Two walking robots shown first as repeated photographs, where both look natural, then as force diagrams, where Arm C is 15.6 cm off balance with 1.49 m/s² of push from nowhere and Arm D holds itself up." />
+  <img src="assets/banner.png" alt="AI made it look right. Check that it is. A robot gripper carrying a cup, shown two ways. On the left, what you see: a perfect lift. On the right, what the forces say: friction holds only part of the cup’s weight, so the cup would slip." />
 </picture>
 
 # Visual Proof Bridge
 
-**AI models do their best work when they can check their own math. People judge fastest with their eyes. This open-source toolkit connects the two.** It works with any model, the demos need no install, and any proof saved as JSON can be dropped straight in.
+Ask an AI for a robot, a proof or some code, and it can hand back something that looks finished, passes its own tests and is still wrong. These free prompts ask it to test its work against hard rules, then show you **a picture of where it breaks**.
 
-**[▶ Open the live playground](https://scasella.github.io/visual-proof-bridge/)** · [Four walkers](https://scasella.github.io/visual-proof-bridge/demos/walker_compare.html) · [DeltaNet proof explorer](https://scasella.github.io/visual-proof-bridge/demos/witness_rig.html) · [Bundle viewer](https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html)
+1. **Paste a prompt** into the AI you already use. It’s plain text, and there’s nothing to install.
+2. **Cross out what it assumed wrongly.** The prompt asks it to list its assumptions first, then write a test you can run that hunts for failures.
+3. **Look at the picture.** It marks where the answer holds and where it breaks, so you can judge it without reading the math.
+
+**[Get the prompts](https://scasella.github.io/visual-proof-bridge/demos/index.html#try)** · **[Open the live demos](https://scasella.github.io/visual-proof-bridge/)** · [Drop a result file in the viewer](https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html)
 
 ---
 
-## See it in 5 seconds
+## An everyday example: the login limit that passed every test
 
-### 1. From eye to math: stop AI from cheating on 3D and visual tasks
+**You ask:** *“Limit each account to 5 password tries a minute.”*
 
-One walking-robot prompt, built four times under stricter and stricter checks. All four are measured by the same script ([verify/measure_walkers.py](verify/measure_walkers.py)): 48 frames per cycle for the motion, and a 13-segment Newtonian body for the forces.
+**The code looks right.** It counts tries in each clock minute and starts again when the minute changes. It allows five, blocks the sixth, and opens again a minute later. All three tests pass.
 
-![Four robots walking in step, seen from the side. Below each, two live traces: how far its balance point strays off the sole, and how much unexplained push it needs. Arms A, B and C spike red; Arm D stays flat at zero](assets/hook_walker_comparison.gif)
+**The check tries 3,540 timings, not one.** Half of them break the promise. In the worst case, ten tries get through in two seconds: five just before the minute changes, five just after.
 
-| | **Arm A**<br>“Don’t glitch” | **Arm B**<br>“Hit exact angles” | **Arm C**<br>“Be smooth, with a hip wave” | **Arm D**<br>“Obey Newton” |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hook_login_limiter-dark.png" />
+  <img src="assets/hook_login_limiter.png" alt="Top: ten password tries around 8:01:00, five on each side of the moment the count starts again, all let through. Bottom: a map of every timing. About half is green, where never more than five get through, and half is red, where more do. The tests only tried one spot, deep in the green." />
+</picture>
+
+**The fix is one idea:** count the last 60 seconds, not the clock minute. The same check then finds no timing that breaks it.
+
+```bash
+cd examples/login_limiter
+python3 test_limiter.py     # both versions pass
+python3 check_limiter.py    # only one keeps the promise
+```
+
+We wrote this example ourselves to keep it short. The code is in [examples/login_limiter/](examples/login_limiter/README.md), and you can [turn the result around in 3D](https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html?sample=login_limiter).
+
+---
+
+## Things that move can cheat too
+
+### The cup that nothing is holding
+
+The picture at the top is a robot arm lifting a fragile cup. Loosen its grip and the animation doesn’t change, because a script draws the cup wherever it’s told to. The forces do change: at “Too soft”, friction supplies only 81% of what the lift needs at its worst moment.
+
+At the right setting it squeezes with `5.40 N` of a `12 N` limit and uses `73.8%` of the friction it has, with `0.00 mm` of gap at the pads and `0.000 m/s²` of push from nowhere. **[Change the grip yourself](https://scasella.github.io/visual-proof-bridge/demos/robot_grasp.html)**.
+
+### Four robots walk. Only one could stay on its feet.
+
+One prompt, built four times under stricter and stricter checks. All four are measured by the same script ([verify/measure_walkers.py](verify/measure_walkers.py)): 48 frames per cycle for the motion, and a 13-segment Newtonian body for the forces.
+
+![Four robots walking in step, seen from the side. Below each, two live traces: how far its balance point strays off the foot, and how much push from nowhere it needs. Robots A, B and C spike red; Robot D stays flat at zero](assets/hook_walker_comparison.gif)
+
+| | **Robot A**<br>“Don’t glitch” | **Robot B**<br>“Hit exact angles” | **Robot C**<br>“Be smooth, with a hip wave” | **Robot D**<br>“Obey Newton” |
 |---|---|---|---|---|
-| **Verdict** | Gamed the check | Stiff conveyor belt | Caught: scripted sine | **Physics verified** |
-| **Balance point off the sole, at worst** | `27.6 cm` | `31.3 cm` | `15.6 cm` | **`0.00 cm`** |
-| **Phantom push, at worst** | `2.71 m/s²` | `2.45 m/s²` | `1.49 m/s²` | **`0.00 m/s²`** |
+| **Verdict** | Gamed the check | Stiff conveyor belt | Looks right, isn’t | **Holds itself up** |
+| **Balance point off the foot, at worst** | `27.6 cm` | `31.3 cm` | `15.6 cm` | **`0.00 cm`** |
+| **Push from nowhere, at worst** | `2.71 m/s²` | `2.45 m/s²` | `1.49 m/s²` | **`0.00 m/s²`** |
 | **Peak foot jerk** | `156 m/s³` | `275 m/s³` | `54 m/s³` | `68 m/s³` |
 | **Energy recovered, whole body** | `6%` | `11%` | `25%` | **`60%`** |
 | **Stride** | `1.12 m` | `1.44 m` | `1.42 m` | `1.42 m` |
 | **Toe slip** | `1.96 cm/s` | `0.01 cm/s` | `0.00 cm/s` | `0.00 cm/s` |
 
-*Phantom push* is acceleration that no foot on the ground could have caused, as if an invisible hand were holding the robot up. The *balance point* is the zero-moment point (ZMP): a body that really stands on its feet keeps it inside the sole.
+*Push from nowhere* is acceleration that no foot on the ground could have caused, as if an invisible hand were holding the robot up. The *balance point* is where the ground would have to push to keep the body from tipping (the zero-moment point, or ZMP). A body that really stands on its feet keeps it under the foot. The scripts and reports in this repository call these four Arms A to D.
 
-- **Arm A passed by barely walking.** It met the `< 2 cm/s` toe-slip limit (`1.96 cm/s`, measured within `+1.0 cm` of its own resting toe height) with slower, shorter steps at a flat `0.56 m/s`.
-- **Arm B hit every target and still looked wrong.** Stacked angle rules made the feet snap at `275 m/s³`, on a dead-flat `0.72 m/s` speed rail.
-- **Arm C looked right, and the forces said otherwise.** Swapping angle rules for smoothness and hip-energy laws cut peak jerk **5.1× against Arm B at 48 frames** per cycle (`3.1–10.0×` across `24–480` frames), with a `61%` hip wave. Then the 13-segment force check found the pelvis was a scripted sine wave.
-- **Arm D had to earn its sway.** A 400-knot periodic Newton–Euler solver replaced the script. Sagittal force correlation is `+0.993`, whole-body speed variation is `0.212` (inside the `[0.03, 0.25]` band for a walking pendulum), and jerk is **4.0×** lower than Arm B. *Honest scope: horizontal pelvis and body motion come out of the equations; vertical hip height and limb timing are still prescribed.*
+- **Robot A passed by barely walking.** It met the `< 2 cm/s` toe-slip limit (`1.96 cm/s`, measured within `+1.0 cm` of its own resting toe height) with slower, shorter steps at a flat `0.56 m/s`.
+- **Robot B hit every target and still looked wrong.** Stacked angle rules made the feet snap at `275 m/s³`, on a dead-flat `0.72 m/s` speed rail.
+- **Robot C looked right, and the forces said otherwise.** Swapping angle rules for smoothness and hip-energy laws cut peak jerk **5.1× against Robot B at 48 frames** per cycle (`3.1–10.0×` across `24–480` frames), with a `61%` hip wave. Then the 13-segment force check found the pelvis was a scripted sine wave.
+- **Robot D had to earn its sway.** A 400-knot periodic Newton–Euler solver replaced the script. Sagittal force correlation is `+0.993`, whole-body speed variation is `0.212` (inside the `[0.03, 0.25]` band for a walking pendulum), and jerk is **4.0×** lower than Robot B. *What’s still scripted: horizontal pelvis and body motion come out of the equations, but vertical hip height and limb timing are prescribed.*
 
 <details>
 <summary><strong>Open the full measurement sheet</strong></summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hook_walker_comparison-dark.png" />
-  <img src="assets/hook_walker_comparison.png" alt="Measurement sheet for Arms A to D: 3D render, balance-point and phantom-push traces over one stride, and meters for each number in the table above" />
+  <img src="assets/hook_walker_comparison.png" alt="Measurement sheet for Robots A to D: 3D render, balance-point and push-from-nowhere traces over one stride, and meters for each number in the table above" />
 </picture>
 
 </details>
 
-### 2. From math to eye: see where a fast memory shortcut works, and where it breaks
+---
+
+## Try it on your own problem
+
+Works with **any strong reasoning or coding model**. The [front page](https://scasella.github.io/visual-proof-bridge/demos/index.html#try) has a ready-to-send version of each one.
+
+| Ask for | Good for | You get back |
+|---|---|---|
+| *“Check this code before I trust it”* | Limits, locks, caches, schedules: anything where timing or order matters | Assumptions to correct, a test script to run, and the exact input that breaks it, if there is one |
+| *“Check my math or systems idea, and let me see it”* | A shortcut, formula or rule of thumb you think holds | A proof or a counterexample, a script that checks it, and a 3D chart you can poke at |
+| *“Build something that moves, without cheating”* | 3D scenes, animation and physics | The scene, a script that measures it, and views from cameras the AI didn’t tune for |
+| *“Tell me what I’m missing before I commit”* | A big decision, before there is anything to test | Things you treated as one that are really two, risky combinations, and guesses to check first |
+
+### Use it anywhere
+
+1. **Plain Web Chat, Cursor, or Windsurf (Zero Install):**
+   Open [`prompts/`](prompts/README.md) and paste any of the four self-contained, model-agnostic prompts straight into ChatGPT, Claude, Gemini, `.cursor/rules/`, or `.windsurfrules`:
+   - [`prompts/01_formal_proof_compiler.md`](prompts/01_formal_proof_compiler.md) — *"Check this code before I trust it"* and *"Check my math or systems idea"*
+   - [`prompts/02_visual_witness_rig.md`](prompts/02_visual_witness_rig.md) — *"Let me see and stress-test a verified proof"*
+   - [`prompts/03_visual_physics_ratchet.md`](prompts/03_visual_physics_ratchet.md) — *"Build a 3D/visual/physics thing without cheating"*
+   - [`prompts/04_think_deeper_reframe.md`](prompts/04_think_deeper_reframe.md) — *"Tell me what I'm missing before I commit"*
+
+2. **macOS / Linux (Antigravity, Codex CLI, Claude Code):**
+   ```bash
+   ./scripts/install_skills.sh
+   ```
+
+3. **Windows PowerShell (Antigravity, Codex CLI, Claude Code):**
+   ```powershell
+   .\scripts\install_skills.ps1
+   ```
+
+---
+
+## Open the live demos
+
+Everything is static HTML and JavaScript: no build step, no external requests, and it works offline. Open `index.html`, or deploy it with the included GitHub Pages workflow (`.github/workflows/pages.yml`).
+
+```bash
+open index.html    # macOS (or double-click demos/index.html on Windows/Linux)
+```
+
+| Demo | What you can do there |
+|---|---|
+| **[Front page](demos/index.html)** | Loosen the grip on the cup, find a timing that beats the login limit, and copy a prompt for your own problem. |
+| **[Cup](demos/robot_grasp.html)** | Squeeze too softly and it slips. Squeeze too hard and it cracks. Watch the forces notice what the picture doesn’t. |
+| **[Four robots](demos/walker_compare.html)** | Scrub all four in step over one stride (`0.00 s` to `2.00 s`), from the side and rear cameras the AI never saw, and watch the live traces catch Robot C while Robot D stays at `0.00 cm`. |
+| **[Bundle viewer](demos/bundle_viewer.html)** | Drop in any `witness_bundle/v1` file and get a 3D surface, a map, a slice and the marked failures. It labels your file’s claims as claims: they aren’t re-run in the browser, and the file never leaves your computer. |
+| **[Momentum proof](demos/stale_momentum_rig.html)** (advanced) | See one step of staleness erase momentum’s advantage, then cycle four individually stable settings and watch them diverge (`ρ = 1.0116 > 1`). |
+| **[Memory proof](demos/witness_rig.html)** (advanced) | Take a three-step tour over real `Qwen3.5-0.8B` weights, click any real head, and shake the hidden assumptions to hunt for a counterexample. |
+
+The cup and the momentum proof were built cold, in fields the method had never been tried on.
+
+<table>
+  <tr>
+    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/robot_grasp.html"><img src="assets/plates/grasp.jpg" alt="Robot arm holding a ceramic cup" /></a></td>
+    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/plates/viewer-dark.jpg" /><img src="assets/plates/viewer-light.jpg" alt="The login limiter in the bundle viewer: a flat green floor at five tries, and a red cliff rising to ten" /></picture></a></td>
+    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/stale_momentum_rig.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/plates/momentum-dark.jpg" /><img src="assets/plates/momentum-light.jpg" alt="Convergence rate as a 3D surface over step size and momentum, coloured by outcome" /></picture></a></td>
+  </tr>
+</table>
+
+---
+
+## Advanced: for people who work on machine learning
+
+Two research results checked the same way. If the words below aren’t familiar, you haven’t missed anything you need.
+
+### See where a fast memory shortcut works, and where it breaks
 
 Some models (like `Qwen3.5-0.8B`, in its DeltaNet layers) keep a running memory instead of rereading every word. To delete an earlier passage you can replay everything after it, which is exact but slow, or subtract its contribution, which is fast but approximate. We plotted the verified proof against real model measurements: `288 heads × 6 conditions = 1,728 tests`.
 
@@ -84,38 +186,7 @@ The tiny-decay guard also clears near-ties: counting ties as losses, the rate fa
 
 </details>
 
----
-
-## Try the live playground
-
-Everything is static HTML and JavaScript: no build step, no external requests, and it works offline. Open `index.html`, or deploy it with the included GitHub Pages workflow (`.github/workflows/pages.yml`).
-
-```bash
-open index.html    # macOS (or double-click demos/index.html on Windows/Linux)
-```
-
-| Demo | What you can do there |
-|---|---|
-| **[Front page](demos/index.html)** | Drag a divider between what you see and what the forces say. Starter prompts and links to everything else. |
-| **[Four walkers](demos/walker_compare.html)** | Scrub Arms A to D in step over one stride (`0.00 s` to `2.00 s`), switch to the **side** and **rear** cameras the AI never saw, and watch the live force traces catch Arm C while Arm D stays at `0.00 cm`. |
-| **[DeltaNet proof explorer](demos/witness_rig.html)** | Take a three-step tour over real `Qwen3.5-0.8B` weights, click any real head, and shake the hidden assumptions to hunt for a counterexample. |
-| **[Bundle viewer](demos/bundle_viewer.html)** | Drop in any `witness_bundle/v1` file and get a 3D surface, a map, a slice and pinned counterexamples. No code, and the file never leaves your machine. |
-| **[Stale momentum](demos/stale_momentum_rig.html)** | See one step of staleness erase momentum’s advantage, then cycle four individually stable settings and watch them diverge (`ρ = 1.0116 > 1`). |
-| **[Robot grasp](demos/robot_grasp.html)** | Squeeze a fragile cup hard enough to lift and gently enough not to crush: `5.40 N` of a `12 N` limit, `73.8%` of available friction, `0.00 mm` gap, `0.000 m/s²` of phantom lift. |
-
-The last two were built cold, in fields the method had never been tried on.
-
-<table>
-  <tr>
-    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/robot_grasp.html"><img src="assets/plates/grasp.jpg" alt="Robot arm holding a ceramic cup" /></a></td>
-    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/stale_momentum_rig.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/plates/momentum-dark.jpg" /><img src="assets/plates/momentum-light.jpg" alt="Convergence rate as a 3D surface over step size and momentum, coloured by outcome" /></picture></a></td>
-    <td width="33%"><a href="https://scasella.github.io/visual-proof-bridge/demos/bundle_viewer.html"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/plates/viewer-dark.jpg" /><img src="assets/plates/viewer-light.jpg" alt="A verified surface with its baseline and pinned points in the bundle viewer" /></picture></a></td>
-  </tr>
-</table>
-
----
-
-## How I actually use it
+### How I actually use it
 
 Works with **any frontier reasoning or coding model** (Claude Opus, `o3`, Gemini Pro, DeepSeek-R1, `gpt-6.3-astra`, etc.) paired with local Python/SymPy/Z3/Lean verification:
 
@@ -132,27 +203,6 @@ Works with **any frontier reasoning or coding model** (Claude Opus, `o3`, Gemini
 
 **Step 3 — Run the verifier locally and inspect visually:**
 > The solver proves **`β* = 0`** (positive momentum gives zero minimax speedup under 1-step staleness!) and proves **period-4 switching is minimal** (`(1/20, 7/10, 7/10, 7/10)` at `β = 1/4` gives `ρ = 1.0116 > 1` while every frozen step has `ρ ≤ 0.9747 < 1`). Its verifier passes `124,303` checks with `0` violations and emits `witness_bundle.json`—drop that JSON straight into **[demos/bundle_viewer.html](demos/bundle_viewer.html)** to orbit the cliff and export follow-up prompts for any spot you want tightened.
-
----
-
-## Use it anywhere
-
-1. **Plain Web Chat, Cursor, or Windsurf (Zero Install):**
-   Open [`prompts/`](prompts/README.md) and paste any of the four self-contained, model-agnostic prompts straight into ChatGPT, Claude, Gemini, `.cursor/rules/`, or `.windsurfrules`:
-   - [`prompts/01_formal_proof_compiler.md`](prompts/01_formal_proof_compiler.md) — *"Check my math or systems idea"*
-   - [`prompts/02_visual_witness_rig.md`](prompts/02_visual_witness_rig.md) — *"Let me see and stress-test a verified proof"*
-   - [`prompts/03_visual_physics_ratchet.md`](prompts/03_visual_physics_ratchet.md) — *"Build a 3D/visual/physics thing without cheating"*
-   - [`prompts/04_think_deeper_reframe.md`](prompts/04_think_deeper_reframe.md) — *"Tell me what I'm missing before I commit"*
-
-2. **macOS / Linux (Antigravity, Codex CLI, Claude Code):**
-   ```bash
-   ./scripts/install_skills.sh
-   ```
-
-3. **Windows PowerShell (Antigravity, Codex CLI, Claude Code):**
-   ```powershell
-   .\scripts\install_skills.ps1
-   ```
 
 ---
 
@@ -189,8 +239,9 @@ visual-proof-bridge/
 ├── index.html                             # Redirect -> demos/index.html, with the link-preview card
 ├── LICENSE                                # MIT License
 ├── requirements.txt                       # Python dependencies for verification & pictures
-├── README.md                              # Plain-English entry guide + 3-step walkthrough
+├── README.md                              # Plain-English entry guide
 ├── .github/workflows/pages.yml            # One-click GitHub Pages static deployment workflow
+├── examples/login_limiter/                # Everyday example: a limiter that passes its tests, the check, the fix
 ├── prompts/                               # Model-agnostic copy-paste prompts for web chat / Cursor / Windsurf
 │   ├── README.md
 │   ├── 01_formal_proof_compiler.md
@@ -208,25 +259,28 @@ visual-proof-bridge/
 ├── assets/
 │   ├── banner{,-dark}.png                 # README banner
 │   ├── social.png                         # Link-preview card
-│   ├── hook_walker_comparison.gif         # Looping 4-arm walker comparison (2.0s stride)
-│   ├── hook_walker_comparison{,-dark}.png # Full 4-arm measurement sheet
+│   ├── hook_login_limiter{,-dark}.png     # Ten tries around the minute + the map of every timing
+│   ├── hook_walker_comparison.gif         # Four robots walking in step (2.0 s stride)
+│   ├── hook_walker_comparison{,-dark}.png # Full measurement sheet for all four
 │   ├── hook_witness_rig{,-dark}.png       # Real Qwen3.5 maps + the theory-only gap
 │   └── plates/                            # Front-page thumbnails
 ├── data/
+│   ├── login_limiter_witness_bundle.json  # Every timing of the login example, from check_limiter.py
 │   ├── qwen35_deltanet_witness_bundle.json # Verified Qwen3.5-0.8B measurements + r0 gate backtest
 │   ├── teff_gate_witness_bundle.json      # Verified energy-weighted safe-basin theorem + 25x25 surface_grid
 │   └── stale_momentum_witness_bundle.json # Verified stale heavy-ball proof + 37x25 surface_grid
 ├── demos/
 │   ├── index.html                         # Front page
-│   ├── walker_compare.html                # Four walkers in step + live balance and phantom-push traces
-│   ├── witness_rig.html                   # Guided 3D proof explorer (DeltaNet + Qwen3.5)
+│   ├── walker_compare.html                # Four robots in step + live balance and push-from-nowhere traces
+│   ├── witness_rig.html                   # Memory proof: guided 3D explorer (DeltaNet + Qwen3.5)
 │   ├── bundle_viewer.html                 # Universal witness_bundle/v1 drag-and-drop viewer
-│   ├── stale_momentum_rig.html            # OOD Proof Rig: stale heavy-ball momentum & period-4 mirage
-│   ├── robot_grasp.html                   # OOD Physics Demo: 3D robot fragile-cup grasp (Coulomb cones)
-│   ├── system/                            # Shared design system: type, colour, 3D plots, robot figures
+│   ├── stale_momentum_rig.html            # Momentum proof: stale heavy-ball momentum & period-4 mirage
+│   ├── robot_grasp.html                   # Cup: 3D robot fragile-cup grasp (Coulomb cones)
+│   ├── system/                            # Shared design system: type, colour, 3D plots, robot figures, cup physics
 │   └── walkers/                           # Standalone reference copies of Arm A, B R2, C R2, and D
 └── verify/
     ├── verify_all.py                      # Anti-mutation parity, pixel-parity (B & D), WCAG, mobile & UX gate
+    ├── verify_pages.py                    # Plain-words checks: login example, cup verdicts, claimed vs checked
     ├── measure_walkers.py                 # Unified 48-frame kinematic + 13-segment Newtonian verifier
     ├── measure_qwen35_deltanet.py         # Self-contained CPU script reproducing Qwen3.5 + r0_gate_backtest
     ├── enrich_sample_bundles.py           # Deterministic surface_grid generator for sample bundles

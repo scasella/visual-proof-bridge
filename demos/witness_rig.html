@@ -15,6 +15,7 @@
     .measured.active { display: block; }
     .measured-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
     .measured-top strong { font-size: 14.5px; }
+    .map-note { margin: 2px 16px 12px; font-size: 13px; line-height: 1.5; color: var(--muted); } .map-note:empty, .map-inline-readout.active + .map-note { display: none; }
     .map-inline-readout { display: none; margin: 4px 16px 12px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
     .map-inline-readout.active { display: block; }
     #head-picker { width: 100%; margin-top: 6px; }
@@ -32,10 +33,10 @@
     <div class="tool-head">
       <div>
         <h1>When does the memory shortcut work?</h1>
-        <p class="lead">Some AI models, like Qwen3.5 with its DeltaNet layers, keep a running memory instead of rereading every word. To delete an earlier passage you can replay all the later text, which is exact but slow, or just subtract the passage’s contribution, which is fast but approximate. This map shows when that shortcut beats leaving the memory alone.</p>
+        <p class="lead"><span class="badge flat lead-tag">Advanced</span> Some AI models, like Qwen3.5 with its DeltaNet layers, keep a running memory instead of rereading every word. To delete an earlier passage you can replay all the later text, which is exact but slow, or just subtract the passage’s contribution, which is fast but approximate. This map shows when that shortcut beats leaving the memory alone.</p>
       </div>
       <div class="seal-side">
-        <span class="seal"><span id="seal-dot" class="seal-dot" aria-hidden="true"></span><span id="seal-short" class="seal-short">Math verified (0 errors)</span></span>
+        <span class="seal"><span id="seal-dot" class="seal-dot" aria-hidden="true"></span><span id="seal-short" class="seal-short">No bound broken</span></span>
         <span id="seal-text" class="num">1,201 checked live + 1,728 recorded</span>
         <span class="num">Slice shown: <b id="guard-slice">n=8, φ=55°, γ=0.95</b></span>
       </div>
@@ -105,6 +106,7 @@
             </div>
             <canvas id="canvas-map" class="cv-2d" role="img" aria-label="Map of where the shortcut wins, with measured Qwen3.5 heads"></canvas>
             <div id="map-inline-readout" class="map-inline-readout" role="status" aria-live="polite"></div>
+            <p id="map-note" class="map-note"></p>
           </section>
         </div>
       </div>
@@ -393,6 +395,7 @@
       // Valid non-DeltaNet witness_bundle/v1: return annotated so upload hands off cleanly to Universal Bundle Viewer!
       return { __handoffUniversal: true, bundle: obj };
     }
+    let fromFile = false; // true once someone opens a file of their own: its numbers are claims, not checks
     let bundleSerial = 0; // changes whenever a new bundle is loaded, so cached lists refresh
     let BUNDLE = parseAndValidateBundle(JSON.parse(document.getElementById('witness-bundle-json').textContent));
 
@@ -910,7 +913,7 @@
       iso:   { yaw: -0.62, pitch: 0.50, zoom: 1 },
       front: { yaw: 3.62, pitch: 0.24, zoom: 1 },
       side:  { yaw: 0, pitch: 0.06, zoom: 1 },
-      top:   { yaw: 0, pitch: 1.5, zoom: 1 }
+      top:   { yaw: 0, pitch: Math.PI / 2, zoom: 1 }
     };
     function setActiveCamBtn(name) {
       state.activeCam = name;
@@ -1000,13 +1003,13 @@
     // =========================================================================
     // 5. SLICE: ERROR AGAINST GATE STRENGTH
     // =========================================================================
-    const slicePad = { l: 42, r: 14, t: 12, b: 30 };
+    const slicePad = { l: 42, r: 14, t: 12, b: 46 };
     let sliceKey = '', slicePts = [];
     function drawSlice() {
       const w = canvasSlice.clientWidth, h = canvasSlice.clientHeight; if (!w || !h) return;
       const ctx = VPB.fit(canvasSlice, w, h), P = Plots.palette();
       ctx.clearRect(0, 0, w, h);
-      const { X, Y, box } = Plots.frame(ctx, w, h, slicePad, { lo: 0, hi: 2, ticks: [0, .5, 1, 1.5, 2], title: 'Gate strength *β*', titleAt: .375 }, { lo: 0, hi: 2.05, ticks: [0, .5, 1, 1.5, 2], title: 'Error' });
+      const { X, Y, box } = Plots.frame(ctx, w, h, slicePad, { lo: 0, hi: 2, ticks: [0, .5, 1, 1.5, 2], title: 'Gate strength *β*' }, { lo: 0, hi: 2.05, ticks: [0, .5, 1, 1.5, 2], title: 'Error' });
       const key = `${state.mu.toFixed(4)}|${state.n}|${state.phi}|${state.gamma.toFixed(3)}`;
       if (key !== sliceKey) { sliceKey = key; slicePts = []; for (let i = 0; i <= 140; i++) slicePts.push(modelAt(.01 + 1.98 * i / 140, state.mu)); }
       const pts = slicePts, path = f => pts.map(p => [X(p.beta), Y(Math.min(2.05, f(p)))]);
@@ -1040,7 +1043,7 @@
     // =========================================================================
     // 6. MAP: WHERE THE SHORTCUT WINS, WITH MEASURED HEADS
     // =========================================================================
-    const mapPad = { l: 42, r: 14, t: 16, b: 30 };
+    const mapPad = { l: 42, r: 14, t: 16, b: 46 };
     /** 2·Q00 − 1 alone, for a finer map than the 3D grid needs. Same recurrence as evalPoint. */
     function winMargin(beta, mu, n, phi) {
       const st = Math.sqrt(Math.max(0, 1 - mu * mu)); let a = 1, b = 0, c = 0;
@@ -1068,7 +1071,7 @@
       const w = canvasMap.clientWidth, h = canvasMap.clientHeight; if (!w || !h) return;
       const ctx = VPB.fit(canvasMap, w, h), P = Plots.palette(), grid = getGrid(), N = state.gridN, f = fineField();
       ctx.clearRect(0, 0, w, h);
-      const { X, Y, box } = Plots.frame(ctx, w, h, mapPad, { lo: 0, hi: 2, ticks: [0, .5, 1, 1.5, 2], title: 'Gate strength *β*', titleAt: .375 }, { lo: 0, hi: 1, ticks: [0, .5, 1], title: 'Overlap *μ*' }, { grid: false });
+      const { X, Y, box } = Plots.frame(ctx, w, h, mapPad, { lo: 0, hi: 2, ticks: [0, .5, 1, 1.5, 2], title: 'Gate strength *β*' }, { lo: 0, hi: 1, ticks: [0, .5, 1], title: 'Overlap *μ*' }, { grid: false });
       const r = Plots.regions(f.R, f.R, f.at, i => X(2 * i / f.R), j => Y(j / f.R));
       ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
       Plots.flood(ctx, r.neg, Plots.css(Plots.mix(P.rgb.surface, P.rgb.bad, P.dark ? .3 : .2)));
@@ -1097,6 +1100,9 @@
       const isLoose = (x, y) => { const i = Math.round(clamp((x - box.x) / box.w, 0, 1) * N), j = Math.round(clamp(1 - (y - box.y) / box.h, 0, 1) * N); return grid[j][i].boundGap > .5; };
       const lines = [{ x: px - 2, y: box.y, w: 4, h: box.h }, { x: box.x, y: py - 2, w: box.w, h: 4 }, { x: X(1) - 2, y: box.y, w: 4, h: box.h }], taken = [{ x: px - 11, y: py - 11, w: 22, h: 22 }];
       const put = (s, inside, color) => { const q = Plots.nameRegion(ctx, s, inside, box, { color, points: dots, rects: taken, lines }); if (q) taken.push(q); };
+      // the map draws one constant gate, real heads don't have one, so say how many dots that misplaces
+      const odd = heads.filter(ep => (winMargin(ep.coords.beta, empMu(ep), state.n, state.phi * Math.PI / 180) > 0) !== wonLayer(ep)).length;
+      $('map-note').textContent = !heads.length ? '' : `Each dot is a measured head, green if the shortcut won. The map assumes one fixed gate, and real gates vary, so ${odd ? `${odd} of these ${heads.length} dots ${odd === 1 ? 'lands' : 'land'} on the other side of the line` : 'dots can land on the other side of the line'}.`;
       put('Skipping wins', (x, y) => sample(x, y) <= 0 && !isLoose(x, y), P['bad-ink']);
       put('Shortcut wins', (x, y) => sample(x, y) > 0, P['ok-ink']);
       put('Ceiling is loose here', isLoose, P.c1);
@@ -1166,7 +1172,7 @@
       cards.innerHTML = `
         <div><div class="kpi-label">Decided without replay</div><div class="kpi-val">${d.decided_without_replay_pct.toFixed(1)}%</div><div class="kpi-sub">${(d.apply_count + d.keep_noup_count).toLocaleString()} of 1,728 cases, with ${d.ops_ratio_vs_d2}. Median tail η = ${d.eta_med.toFixed(4)}.</div></div>
         <div><div class="kpi-label">Run the shortcut</div><div class="kpi-val" style="color:var(--ok-ink)">${d.apply_count.toLocaleString()} cases</div><div class="kpi-sub">0 single-layer errors. ${d.apply_ml_precision_pct.toFixed(1)}% also win in the full model, ${mlLoss}% lose there.</div></div>
-        <div><div class="kpi-label">Skip the shortcut</div><div class="kpi-val" style="color:var(--skip)">${d.keep_noup_count.toLocaleString()} cases</div><div class="kpi-sub">0 single-layer errors. Catches ${d.n264_keep_noup_caught_pct.toFixed(1)}% of the n=264 cases that should skip.</div></div>
+        <div><div class="kpi-label">Skip the shortcut</div><div class="kpi-val" style="color:var(--skip)">${d.keep_noup_count.toLocaleString()} cases</div><div class="kpi-sub">0 single-layer errors. At n = 264 it makes this call for ${d.n264_keep_noup_caught_pct.toFixed(1)}% of all cases.</div></div>
         <div><div class="kpi-label">Fall back to full replay</div><div class="kpi-val">${d.fallback_count.toLocaleString()} cases</div><div class="kpi-sub">${(100 * d.fallback_count / 1728).toFixed(1)}% of the total. The scalar test 3t + 4η² ≤ 1 certifies ${d.sketch_energy_certified}.</div></div>`;
       form.innerHTML = `The proved O(r₀d) rule at r₀ = ${r0}: run if <span class="mfx">(1−η²)ĉ − η² &gt; ½</span>, or if the scalar <span class="mfx">𝒯̂ ≤ ${thresh.toFixed(4)}</span> at η = ${d.eta_med.toFixed(3)}. Skip if <span class="mfx">(1−η²)ĉ + η² &lt; ½</span>. Otherwise replay. To cover drift across layers, ask for the margin <span class="mfx">c &gt; ½ + Bₙ / (γ‖D‖)</span>.`;
     }
@@ -1179,10 +1185,11 @@
         renderR0Gate(); return;
       }
       const q = gd.beta_quantiles || {}, short8 = reg.abc_late_short_n8 || Object.values(reg)[0] || {}, long264 = reg.abc_early_long_n264 || Object.values(reg).slice(-1)[0] || {}, g4 = (BUNDLE.r0_gate_backtest || {})['4'];
+      const also8 = reg.abc_early_long_n8, second8 = also8 && reg.abc_late_short_n8 ? ` A second test at n = 8 gave ${also8.single_layer_proxy_win_pct}%, so the two average ${((also8.single_layer_proxy_win_pct + short8.single_layer_proxy_win_pct) / 2).toFixed(1)}%.` : '';
       sum.innerHTML = `
         <div><div class="kpi-label">Gate strength in practice</div><div class="kpi-val">${(q.p50 ?? 0).toFixed(3)} median</div><div class="kpi-sub">Largest ${(q.max ?? 0).toFixed(5)}. None ever reach 1.</div></div>
         <div><div class="kpi-label">How complex an edit is</div><div class="kpi-val">rank ${short8.rank_D_med ?? '–'}, effectively ${short8.eff_rank_med ?? '–'}</div><div class="kpi-sub">99.2% of the energy sits in 4 directions.</div></div>
-        <div><div class="kpi-label">Short follow-ups, n = 8</div><div class="kpi-val" style="color:var(--ok-ink)">${short8.single_layer_proxy_win_pct ?? '–'}% win</div><div class="kpi-sub">${short8.multilayer_proxy_win_pct ?? '–'}% in the full model. Proved safe for ${short8.in_T_eff_third_pct ?? '–'}% of heads.</div></div>
+        <div><div class="kpi-label">Short follow-ups, n = 8</div><div class="kpi-val" style="color:var(--ok-ink)">${short8.single_layer_proxy_win_pct ?? '–'}% win</div><div class="kpi-sub">${short8.multilayer_proxy_win_pct ?? '–'}% in the full model. Proved safe for ${short8.in_T_eff_third_pct ?? '–'}% of heads.${second8}</div></div>
         <div><div class="kpi-label">Long follow-ups, n = 264</div><div class="kpi-val" style="color:var(--bad-ink)">${long264.single_layer_proxy_win_pct ?? '–'}% win</div><div class="kpi-sub">${long264.multilayer_proxy_win_pct ?? '–'}% in the full model, so skipping wins ${(100 - (long264.multilayer_proxy_win_pct ?? 0)).toFixed(1)}%.</div></div>`;
       thin.innerHTML = `<strong>How the proof met real weights (${gd.model_id || 'uploaded bundle'}).</strong> Weighting overlap by energy (${TEFF} &lt; 1/3) tripled the verified coverage of the unweighted version, with 0 single-layer false positives` +
         (g4 ? `. The rank-4 sketch decides ${g4.decided_without_replay_pct.toFixed(1)}% of cases using ${g4.ops_ratio_vs_d2} than a full d×d replay. In the full multi-layer model, about ${(100 - g4.apply_ml_precision_pct).toFixed(1)}% of its “run” picks still lose unless a cross-layer drift margin guards them.` : '.');
@@ -1316,13 +1323,14 @@ Task: Under beta_t in (0, 1) strictly (real Qwen3.5 sigmoid gate), prove the sha
       const seal = BUNDLE.integrity_seal, recorded = seal.total_empirical_head_evals || (BUNDLE.empirical_points || []).length;
       const live = (state.gridN + 1) ** 2 + ceg.trials, viol = maxGridViolations + ceg.boundViolations + (seal.bound_violations || 0), ok = cur.eq29Residual < 1e-12 && viol === 0;
       $('seal-dot').style.background = ok ? 'var(--ok)' : 'var(--bad)';
-      set('seal-short', ok ? 'Math verified (0 errors)' : `Check failed (${viol} errors)`);
-      set('seal-text', `${live.toLocaleString()} checked live + ${recorded.toLocaleString()} recorded, ${viol} violations, Eq. 29 residual ${cur.eq29Residual.toExponential(1)}`);
+      set('seal-short', !ok ? `A bound was broken (${viol} times)` : fromFile ? 'Dots claimed by your file' : 'No bound broken');
+      if (ok && fromFile) $('seal-dot').style.background = 'var(--warn)';
+      set('seal-text', `${live.toLocaleString()} checked live + ${recorded.toLocaleString()} ${fromFile ? 'in your file, not re-run' : `recorded, ${viol} violations`}`);
 
       populateHeadPicker(); updateTakeaway(cur, ceg); renderSelectedQwen(cur);
 
       const pct = ceg.flipRate * 100, status = $('cegar-status'), w = ceg.worst, winning = state.selectedQwen ? wonLayer(state.selectedQwen) : ceg.sliceWins;
-      const [t, label] = pct === 0 ? (winning ? ['ok', 'Safe (0% flips)'] : ['flat', 'Stable (0% flips)']) : pct < 35 ? ['warn', `Fragile (${pct.toFixed(0)}% flips)`] : ['bad', `Mirage (${pct.toFixed(0)}% flips)`];
+      const [t, label] = pct === 0 ? (winning ? ['ok', `None flip in ${ceg.trials}`] : ['flat', 'Stable (0% flips)']) : pct < 35 ? ['warn', `Fragile (${pct.toFixed(0)}% flips)`] : ['bad', `Mirage (${pct.toFixed(0)}% flips)`];
       tone(status, t); status.textContent = label;
       set('cegar-flips', `${pct.toFixed(1)}%`); set('cegar-werr', w.proxyErr.toFixed(3)); set('cegar-jump', `${signed(w.jumpVsSlice, 3)} vs slice`);
       set('cegar-wrank', `rank ${w.rankD}, ${w.wins ? 'wins' : 'loses'}`); set('cegar-weq35', `margin ${signed(w.eq35, 2)}`);
@@ -1409,7 +1417,7 @@ Task: Under beta_t in (0, 1) strictly (real Qwen3.5 sigmoid gate), prove the sha
     $('bundle-file').addEventListener('change', async e => {
       const f = e.target.files?.[0], alertBox = $('bundle-alert');
       if (!f) return;
-      const prev = BUNDLE, prevSel = state.selectedQwen;
+      const prev = BUNDLE, prevSel = state.selectedQwen, prevFrom = fromFile;
       try {
         const parsed = parseAndValidateBundle(JSON.parse(await f.text()));
         if (parsed && parsed.__handoffUniversal) {
@@ -1417,12 +1425,12 @@ Task: Under beta_t in (0, 1) strictly (real Qwen3.5 sigmoid gate), prove the sha
           window.location.href = 'bundle_viewer.html?from=upload';
           return;
         }
-        BUNDLE = parsed; bundleSerial++; state.selectedQwen = null;
+        BUNDLE = parsed; fromFile = true; bundleSerial++; state.selectedQwen = null;
         alertBox.classList.remove('show'); alertBox.textContent = '';
         renderEmpiricalSummary(); applyTourStep(1, true);
       } catch (err) {
-        BUNDLE = prev; bundleSerial++; state.selectedQwen = prevSel;
-        alertBox.textContent = `Bundle rejected: ${err.message}`; alertBox.classList.add('show');
+        BUNDLE = prev; fromFile = prevFrom; bundleSerial++; state.selectedQwen = prevSel;
+        alertBox.textContent = `${f.name} wasn’t opened, and nothing here changed. ${err instanceof SyntaxError ? 'It isn’t valid JSON.' : err.message}`; alertBox.classList.add('show');
         try { renderEmpiricalSummary(); updateUI(); } catch {}
       } finally { e.target.value = ''; }
     });

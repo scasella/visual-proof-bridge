@@ -460,7 +460,7 @@ def main():
         l9 = [ep for ep in emb_bundle["empirical_points"] if ep["id"] == "L9_H13_abc_early_long_n264"][0]
         box = page.locator("#canvas-map").bounding_box()
         pw_map = box["width"] - 42 - 14
-        ph_map = box["height"] - 16 - 30
+        ph_map = box["height"] - 16 - 46
         dot_x = box["x"] + 42 + (l9["coords"]["beta"] / 2.0) * pw_map
         dot_y = box["y"] + 16 + (1.0 - l9["coords"]["mu"]) * ph_map
         page.mouse.move(dot_x, dot_y)
@@ -712,6 +712,9 @@ def main():
         wpage.close()
         print(f"6. demos/walker_compare.html PASS (0 errors, Arm B & D pixel_diff={max_px_diff} across 12 pairs, Arm B={bench['perArm']['b']:.1f}ms / total={bench['totalMs']:.1f}ms, mobile={wovf}px)")
 
+        # The plain-words checks have their own browser. Start them only now, after the two speed tests above.
+        words = subprocess.Popen([sys.executable, str(ROOT / "verify" / "verify_pages.py")], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
         # --- AUDIT C: demos/index.html ---
         idx_errs = []
         ipage = browser.new_page(viewport={"width": 1360, "height": 960})
@@ -790,6 +793,10 @@ def main():
         print("8. demos/{bundle_viewer, stale_momentum_rig, robot_grasp}.html PASS (0 errors, universal upload/reject OK, contrast OK, mobile=0px)")
 
         browser.close()
+
+    said = words.communicate(timeout=180)[0]
+    assert words.returncode == 0, f"verify_pages.py FAIL:\n{said}"
+    print(said.strip())
 
     print(f"\nALL ANTI-MUTATION, PARITY, EXACT PIXEL-PARITY, CONTRAST, MOBILE & UX GATES PASSED! Shots in {SHOTS}")
 

@@ -327,6 +327,36 @@ details[open] > summary .chev { transform: rotate(-135deg) translate(-2px, -2px)
 .seal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: none; }
 .seal strong, .seal .seal-short { color: var(--fg); font-weight: 620; }
 
+/* ---------- Motion strip: repeated exposures, with a divider between what you see and what the forces say ---------- */
+.motion { --edge: max(var(--gutter), calc((100% - 1440px) / 2 + var(--gutter))); position: relative; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
+.plate-stage { position: relative; overflow: hidden; }
+.plate-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plate-heads { display: flex; justify-content: space-between; gap: 16px; padding: 11px var(--edge); border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.plate-heads b { font-weight: 660; }
+.plate-heads > span { display: flex; align-items: baseline; gap: 2px 9px; flex-wrap: wrap; }
+.plate-heads > span:last-child { text-align: right; justify-content: flex-end; }
+.plate-heads em { font-style: normal; color: var(--muted); }
+.ink-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
+.ink-dot.eye { background: var(--eye); } .ink-dot.math { background: var(--math); }
+.gate { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; border: 0; padding: 0; background: none; }
+.gate::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--fg); }
+.gate .grip {
+  position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%;
+  background: var(--fg); color: var(--bg); display: grid; place-items: center; transition: box-shadow .22s var(--ease);
+}
+.gate:hover .grip, .gate:focus-visible .grip { box-shadow: -4px 0 0 var(--eye), 4px 0 0 var(--math); }
+.gate:active .grip { box-shadow: none; }
+.gate:focus-visible { outline: none; }
+.gate:focus-visible .grip { outline: 2px solid var(--accent-ink); outline-offset: 7px; }
+.gate svg { width: 22px; height: 22px; }
+.plate-cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; padding: 11px var(--edge); font-size: 13.5px; color: var(--muted); }
+.plate-cap > p { max-width: 92ch; }
+.linkish { border: 0; text-align: left; background: none; padding: 0; color: var(--accent-ink); font-weight: 560; cursor: pointer; text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+@media (max-width: 760px) {
+  .plate-heads { padding-top: 9px; padding-bottom: 9px; }
+  .plate-heads em { display: none; }
+}
+
 /* ---------- Footer ---------- */
 .foot { margin-top: 56px; border-top: 1px solid var(--line); }
 .foot-in { max-width: 1440px; margin: 0 auto; padding: 20px var(--gutter) 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; font-size: 13.5px; color: var(--muted); }

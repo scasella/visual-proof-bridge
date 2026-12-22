@@ -1,13 +1,14 @@
 /* The four walker engines (Arm A-D) and the live 13-segment Newtonian audit.
    Poses and renderers are exact copies of demos/walkers/*.html; verify/verify_all.py holds them to zero pixel difference.
-   Used by walker_compare.html (all four) and index.html (poses of C and D). */
+   Used by walker_compare.html and index.html. The last argument, K, draws a sharper picture on a canvas K times the size,
+   for a still frame; K = 1 is the verified one. */
 window.WalkerEngines = (() => {
   'use strict';
 
   // =========================================================================
   // ARM A — Exact verified pose & renderer from demos/walkers/arm_a.html
   // =========================================================================
-  function createArmA(canvas) {
+  function createArmA(canvas, K = 1) {
     const ctx = canvas.getContext('2d');
     const {sin,cos,PI,sqrt,hypot} = Math;
     const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k);
@@ -60,6 +61,7 @@ window.WalkerEngines = (() => {
         return [320+k*dot(d,right), 200-k*dot(d,up), depth, k];
       }
       function gradient(g,colors){ colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c)); return g; }
+      ctx.setTransform(K,0,0,K,0,0);
       ctx.fillStyle=gradient(ctx.createRadialGradient(320,175,10,320,190,390),['#23435a','#13273d','#091321']);
       ctx.fillRect(0,0,640,400);
       function line(a,b,color,w){ ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.strokeStyle=color; ctx.lineWidth=w; ctx.stroke(); }
@@ -127,7 +129,7 @@ window.WalkerEngines = (() => {
   // =========================================================================
   // ARM B R2 — Exact verified pose; ZERO-ALLOCATION scalar raycast loop (P1-7!)
   // =========================================================================
-  function createArmB(canvas) {
+  function createArmB(canvas, K = 1) {
     const ctx = canvas.getContext('2d');
     const {sin,cos,PI,sqrt,floor} = Math;
     const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]);
@@ -171,26 +173,26 @@ window.WalkerEngines = (() => {
       }
       return p;
     }
-    const F=746, depth=new Float32Array(640*400);
-    const layer=Object.assign(document.createElement('canvas'),{width:640,height:400}).getContext('2d');
-    const frame=layer.createImageData(640,400), words=new Uint32Array(frame.data.buffer);
+    const W=640*K, H=400*K, CX=W/2, CY=H/2, F=746*K, depth=new Float32Array(W*H);
+    const layer=Object.assign(document.createElement('canvas'),{width:W,height:H}).getContext('2d');
+    const frame=layer.createImageData(W,H), words=new Uint32Array(frame.data.buffer);
     let az=90*PI/180, el=8*PI/180, distance=4.2, eye, right, up, view;
-    function project(p){ const v=sub(p,eye), d=dot(v,view); return [320+F*dot(v,right)/d, 200-F*dot(v,up)/d, d]; }
+    function project(p){ const v=sub(p,eye), d=dot(v,view); return [CX+F*dot(v,right)/d, CY-F*dot(v,up)/d, d]; }
     function floorGrid(p){
-      ctx.fillStyle='#152331'; ctx.fillRect(0,0,640,400);
+      ctx.fillStyle='#152331'; ctx.fillRect(0,0,W,H);
       function line(a,b,strong){
         let A=project(a), B=project(b);
         if(A[2]<.1 && B[2]<.1)return;
         const cut=()=>project(add(a,mul(sub(b,a),(.1-A[2])/(B[2]-A[2]))));
         if(A[2]<.1)A=cut(); else if(B[2]<.1)B=cut();
-        ctx.strokeStyle=strong?'#426075':'#2d4355'; ctx.lineWidth=strong?1.1:.8;
+        ctx.strokeStyle=strong?'#426075':'#2d4355'; ctx.lineWidth=(strong?1.1:.8)*K;
         ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.stroke();
       }
       const z=floor(p.pelvis[2]);
       for(let i=-48;i<=48;i++){ line([i/4,0,z-12],[i/4,0,z+12],i%4===0); line([-12,0,z+i/4],[12,0,z+i/4],i%4===0); }
-      const fade=ctx.createLinearGradient(0,0,0,400);
+      const fade=ctx.createLinearGradient(0,0,0,H);
       fade.addColorStop(0,'#152331'); fade.addColorStop(.74,'#15233100');
-      ctx.fillStyle=fade; ctx.fillRect(0,0,640,400);
+      ctx.fillStyle=fade; ctx.fillRect(0,0,W,H);
       function shadow([x,,z],w,h,opacity){
         ctx.fillStyle='rgba(2,8,15,'+opacity+')';
         for(let j=1;j<=18;j++){
@@ -213,9 +215,9 @@ window.WalkerEngines = (() => {
     // Zero-allocation scalar ellipsoid raytracer (exact pixel parity with demos/walkers/arm_b_r2.html, ~3-4x faster)
     function shell(c,r,color,axis=Y,hint=X){
       const [px,py,d]=project(c), R=Math.max(r[0],r[1],r[2]); if(d<=R)return;
-      const bound=R*(F+Math.hypot(px-320,py-200))/(d-R)+2;
-      const x0=Math.max(0,floor(px-bound)), x1=Math.min(640,Math.ceil(px+bound));
-      const y0=Math.max(0,floor(py-bound)), y1=Math.min(400,Math.ceil(py+bound));
+      const bound=R*(F+Math.hypot(px-CX,py-CY))/(d-R)+2;
+      const x0=Math.max(0,floor(px-bound)), x1=Math.min(W,Math.ceil(px+bound));
+      const y0=Math.max(0,floor(py-bound)), y1=Math.min(H,Math.ceil(py+bound));
       const z=unit(cross(hint,axis)), xAx=cross(axis,z);
       const b00=xAx[0]/r[0], b01=xAx[1]/r[0], b02=xAx[2]/r[0];
       const b10=axis[0]/r[1], b11=axis[1]/r[1], b12=axis[2]/r[1];
@@ -229,7 +231,7 @@ window.WalkerEngines = (() => {
       const dy0=-(b00*up[0]+b01*up[1]+b02*up[2])/F;
       const dy1=-(b10*up[0]+b11*up[1]+b12*up[2])/F;
       const dy2=-(b20*up[0]+b21*up[1]+b22*up[2])/F;
-      const sxScale=(x0+.5-320)/F;
+      const sxScale=(x0+.5-CX)/F;
       const vx=view[0]+right[0]*sxScale, vy=view[1]+right[1]*sxScale, vz=view[2]+right[2]*sxScale;
       const st0=b00*vx+b01*vy+b02*vz, st1=b10*vx+b11*vy+b12*vz, st2=b20*vx+b21*vy+b22*vz;
       const C=ox*ox+oy*oy+oz*oz-1;
@@ -242,10 +244,10 @@ window.WalkerEngines = (() => {
       const pixels=frame.data, span=rowSpan(ox,oy,oz,dx0,dx1,dx2,C);
 
       for(let y=y0; y<y1; y++){
-        const fy=y+.5-200;
+        const fy=y+.5-CY;
         let r0=st0+dy0*fy, r1=st1+dy1*fy, r2=st2+dy2*fy;
         if(!span(r0,r1,r2)) continue;
-        let idx=y*640+x0, x=x0;
+        let idx=y*W+x0, x=x0;
         const from=x0+floor(span.lo)-1, to=Math.min(x1,x0+span.hi+2);
         for(; x<from; x++, idx++){ r0+=dx0; r1+=dx1; r2+=dx2; }
         for(; x<to; x++, idx++, r0+=dx0, r1+=dx1, r2+=dx2){
@@ -339,18 +341,18 @@ window.WalkerEngines = (() => {
    * The lit grid floor for one camera and moment. Side-by-side arms look at the same floor, so it is kept until the view
    * moves, together with what shade() needs to lay each robot's own contact shadows on the pixels near its feet.
    */
-  const floorPlate = (() => {
-    const {max,min,abs,floor,sqrt} = Math, W=640, N=W*400, words=new Uint32Array(N), depth=new Float32Array(N), from=new Int16Array(400), to=new Int16Array(400);
-    const near=Array.from({length:5},()=>new Float64Array(N)), [LIT,LINES,SOFT,PX,PZ]=near; // light, grid, body shade, floor position
-    const base=new Uint8ClampedArray(words.buffer); base.set([19,31,44,255]); const SKY=words[0];
-    const ink=(out,o,l,g)=>{ out[o]=19+.62*l+.65*g; out[o+1]=31+.86*l+.9*g; out[o+2]=44+l+g; out[o+3]=255; };
+  const makeFloorPlate = K => {
+    const {max,min,abs,floor,sqrt} = Math, W=640*K, H=400*K, N=W*H, words=new Uint32Array(N), depth=new Float32Array(N), from=new Int16Array(H), to=new Int16Array(H);
+    const [LIT,LINES,SOFT,PX,PZ]=Array.from({length:5},()=>new Float64Array(N)), UX=new Float64Array(W), UZ=new Float64Array(W); // light, grid, body shade, floor position
+    // one 32-bit write per pixel. Light and grid never push a channel past 255, so nothing needs clamping
+    const ink=(l,g)=>-16777216|(44.5+l+g)<<16|(31.5+.86*l+.9*g)<<8|(19.5+.62*l+.65*g), SKY=ink(0,0);
     let seen='';
 
     /** feet: per foot, five soft discs [x, z, sharpness, strength]. A foot whose discs all miss a pixel is skipped whole. */
     function shade(out,feet){
       const flat=Float64Array.from(feet.flat(2)), hull=feet.map(f=>[f[2][0],f[2][1],max(...f.map(s=>Math.hypot(s[0]-f[2][0],s[1]-f[2][1])+sqrt(7/s[2])))**2*1.0001]);
-      const [[ax,az,ar],[bx,bz,br]]=hull;
-      for(let j=0;j<400;j++) for(let k=j*W+from[j],end=j*W+to[j];k<end;k++){
+      const [[ax,az,ar],[bx,bz,br]]=hull, w=W, h=H;
+      for(let j=0;j<h;j++) for(let k=j*w+from[j],end=j*w+to[j];k<end;k++){
         let l=LIT[k], g=LINES[k], dark=SOFT[k];
         if(dark>0){
           const x=PX[k], z=PZ[k];
@@ -363,33 +365,36 @@ window.WalkerEngines = (() => {
           const factor=Math.exp(-dark);
           l=(l+34)*factor-34; g*=factor;
         }
-        ink(out,k*4,l,g);
+        out[k]=ink(l,g);
       }
     }
 
     return (eye,back,right,up,travelled,focal) => {
-      const e0=eye[0], e2=eye[2], r0=right[0], r2=right[2], b0=back[0], b2=back[2], id=[...eye,...back,...right,travelled].join();
-      if(id!==seen) for(let j=0;j<400;j++){
-        const v=(199.5-j)/focal, d=-eye[1]/(v*up[1]-back[1]), w=d/focal, row=j*W;
+      const e0=eye[0], e2=eye[2], r0=right[0], r2=right[2], b0=back[0], b2=back[2], id=[...eye,...back,...right,travelled].join(), cols=W, rows=H, midX=W/2-.5, midY=H/2-.5;
+      if(id!==seen) for(let i=0;i<cols;i++){ const u=(i-midX)/focal; UX[i]=u*r0; UZ[i]=u*r2; }
+      if(id!==seen) for(let j=0;j<rows;j++){
+        const v=(midY-j)/focal, d=-eye[1]/(v*up[1]-back[1]), w=d/focal, row=j*cols;
         from[j]=to[j]=0;
-        if(!(d>0&&d<35)){ depth.fill(Infinity,row,row+W); words.fill(SKY,row,row+W); continue; }
-        depth.fill(d,row,row+W);
+        if(!(d>0&&d<35)){ depth.fill(Infinity,row,row+cols); words.fill(SKY,row,row+cols); continue; }
+        depth.fill(d,row,row+cols);
         const vx=v*up[0], vz=v*up[2], wide=w*(1+d*.48), fine=4*wide;
-        for(let i=0;i<W;i++){
-          const u=(i-319.5)/focal, x=e0+d*(u*r0+vx-b0), z=e2+d*(u*r2+vz-b2), r=x*x+(z-travelled)**2;
-          const fade=1/(1+.17*r), l=fade*47, x4=4*x, z4=4*z, line=min(abs(x4-floor(x4+.5)),abs(z4-floor(z4+.5)));
+        for(let i=0;i<cols;i++){
+          const x=e0+d*(UX[i]+vx-b0), z=e2+d*(UZ[i]+vz-b2), r=x*x+(z-travelled)**2;
+          const fade=1/(1+.17*r), l=fade*47, x4=4*x, z4=4*z, ax=abs(x4-floor(x4+.5)), az=abs(z4-floor(z4+.5));
           // every metre line is also a quarter-metre line, so away from the thin lines there is nothing bold to look for
-          const g=line<fine ? fade*(22*(1-line/fine)+15*max(0,1-min(abs(x-floor(x+.5)),abs(z-floor(z+.5)))/wide)) : 0;
+          let g=0;
+          if(ax<fine||az<fine) g=fade*(22*(1-(ax<az?ax:az)/fine)+15*max(0,1-min(abs(x-floor(x+.5)),abs(z-floor(z+.5)))/wide));
           if(r<1.6){
             const k=row+i; if(!to[j]) from[j]=i; to[j]=i+1;
             LIT[k]=l; LINES[k]=g; SOFT[k]=.55*Math.exp(-5*r); PX[k]=x; PZ[k]=z;
-          } else ink(base,(row+i)*4,l,g);
+          } else words[row+i]=ink(l,g);
         }
       }
       seen=id;
       return { words, depth, shade };
     };
-  })();
+  };
+  const floorPlates = {}, floorPlateAt = K => floorPlates[K] ||= makeFloorPlate(K); // one per picture size
 
   // Whole powers by multiplication: Math.pow was the single largest cost of a frame. Below the callers' cut-offs the
   // highlight is under a thousandth of one colour step.
@@ -397,13 +402,13 @@ window.WalkerEngines = (() => {
   const pow28 = x => { const a=x*x, b=a*a, c=b*b; return c*c*c*b; };
 
   /** The renderer arms C and D share: ray-cast floor, soft contact shadows and an ellipsoid body. */
-  function createRaycaster(ctx) {
+  function createRaycaster(ctx, K = 1) {
     const {sin,cos,PI,sqrt,max,min,hypot} = Math;
     const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,s)=>a.map(v=>v*s),
           sub=(a,b)=>add(a,mul(b,-1)), unit=a=>mul(a,1/hypot(...a)),
           cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],
           mix=(a,b,t)=>add(a,mul(sub(b,a),t));
-    const W=640, depth=new Float32Array(W*400), imgData=ctx.createImageData(W,400), pixels=imgData.data;
+    const W=640*K, SH=400*K, CX=W/2, CY=SH/2, HX=CX-.5, HY=CY-.5, floorPlate=floorPlateAt(K), depth=new Float32Array(W*SH), imgData=ctx.createImageData(W,SH), pixels=imgData.data;
     const words=new Uint32Array(pixels.buffer);
     const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     let az=90*PI/180, el=8*PI/180, dist=4.2;
@@ -412,7 +417,7 @@ window.WalkerEngines = (() => {
       const target=[0,.9,travelled],
             back=[sin(az)*cos(el),sin(el),cos(az)*cos(el)],
             right=[cos(az),0,-sin(az)], up=cross(back,right), eye=add(target,mul(back,dist));
-      const focal=720, X=[1,0,0], Y=[0,1,0], Z=[0,0,1];
+      const focal=720*K, X=[1,0,0], Y=[0,1,0], Z=[0,0,1];
       const key=-.5*back[0]+.74*back[1]+.45*back[2];
       const feet=['l','r'].map(k=>{
         const heel=add(p[k+'Ankle'],[0,-.082,0]), toe=add(p[k+'Toe'],[0,-.016,0]);
@@ -422,26 +427,26 @@ window.WalkerEngines = (() => {
         });
       });
       const floor=floorPlate(eye,back,right,up,travelled,focal);
-      words.set(floor.words); depth.set(floor.depth); floor.shade(pixels,feet);
+      words.set(floor.words); depth.set(floor.depth); floor.shade(words,feet);
       function oval(c,a,b,h,color,frame=[X,Y,Z]){
         const delta=sub(c,eye), z=dot(delta,back)*-1, r=max(a,b,h);
         if(z+r<.01)return;
-        const cx=320+focal*dot(delta,right)/z, cy=200-focal*dot(delta,up)/z,
-              rad=Math.ceil((focal+max(Math.abs(cx-320),Math.abs(cy-200)))*r/max(.001,z-r));
+        const cx=CX+focal*dot(delta,right)/z, cy=CY-focal*dot(delta,up)/z,
+              rad=Math.ceil((focal+max(Math.abs(cx-CX),Math.abs(cy-CY)))*r/max(.001,z-r));
         const axes=frame.map((v,i)=>mul(v,1/[a,b,h][i]));
         const local=v=>axes.map(ax=>dot(ax,v));
         const O=local(mul(delta,-1)), D=local(mul(back,-1)), U=local(mul(right,1/focal)), V=local(mul(up,1/focal));
         const C=dot(O,O)-1;
         const [O0,O1,O2]=O, [D0,D1,D2]=D, [U0,U1,U2]=U, [V0,V1,V2]=V, [[a0,a1,a2],[a3,a4,a5],[a6,a7,a8]]=axes,
               [red,green,blue]=color, k0=back[0], k1=back[1], k2=back[2];
-        const x0=max(0,Math.floor(cx-rad)), x1=min(W,cx+rad);
+        const w=W, hx=HX, hy=HY, x0=max(0,Math.floor(cx-rad)), x1=min(w,cx+rad);
         const span=rowSpan(O0,O1,O2,U0,U1,U2,C);
-        for(let j=max(0,Math.floor(cy-rad));j<min(400,cy+rad);j++){
-          const v=199.5-j;
+        for(let j=max(0,Math.floor(cy-rad));j<min(SH,cy+rad);j++){
+          const v=hy-j;
           if(!span(D0+V0*v,D1+V1*v,D2+V2*v)) continue;
-          const i1=min(x1,span.hi+319.5+1);
-          for(let i=max(x0,Math.floor(span.lo+319.5-1));i<i1;i++){
-            const u=i-319.5, k=j*W+i;
+          const i1=min(x1,span.hi+hx+1);
+          for(let i=max(x0,Math.floor(span.lo+hx-1));i<i1;i++){
+            const u=i-hx, k=j*w+i;
             const x=D0+U0*u+V0*v, y=D1+U1*u+V1*v, zr=D2+U2*u+V2*v;
             const A=x*x+y*y+zr*zr, B=x*O0+y*O1+zr*O2, disc=B*B-A*C;
             if(disc<0)continue;
@@ -504,7 +509,7 @@ window.WalkerEngines = (() => {
   // =========================================================================
   // ARM C R2 — Exact verified pose & scalar raycaster from arm_c_r2.html
   // =========================================================================
-  function createArmC(canvas) {
+  function createArmC(canvas, K = 1) {
     const ctx = canvas.getContext('2d');
     const {sin,cos,PI,sqrt,max,min,hypot} = Math, speed = .71;
     const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,s)=>a.map(v=>v*s),
@@ -539,7 +544,7 @@ window.WalkerEngines = (() => {
       }
       return p;
     }
-    const {setCamera, draw} = createRaycaster(ctx), renderAt = t => draw(getPose(t), speed*t);
+    const {setCamera, draw} = createRaycaster(ctx, K), renderAt = t => draw(getPose(t), speed*t);
     return { getPose, setCamera, renderAt };
   }
 
@@ -547,7 +552,7 @@ window.WalkerEngines = (() => {
   // ARM D — Exact verified 13-segment Newton-Euler ZMP ODE & raycaster from
   // demos/walkers/arm_d_newtonian.html (exact pixel parity!)
   // =========================================================================
-  function createArmD(canvas) {
+  function createArmD(canvas, K = 1) {
     const ctx = canvas.getContext('2d');
     const {sin,cos,PI,sqrt,max,min,hypot} = Math, speed = .71;
     const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,s)=>a.map(v=>v*s),
@@ -657,7 +662,7 @@ window.WalkerEngines = (() => {
     const [sway,advance]=solveGait().map(spline);
     const getPose=t=>articulate(t,sway(t),speed*t+advance(t));
 
-    const {setCamera, draw} = createRaycaster(ctx), renderAt = t => draw(getPose(t), speed*t);
+    const {setCamera, draw} = createRaycaster(ctx, K), renderAt = t => draw(getPose(t), speed*t);
     return { getPose, setCamera, renderAt };
   }
 

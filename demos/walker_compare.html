@@ -3,16 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>One robot prompt, four levels of checking · Visual Proof Bridge</title>
-  <meta name="description" content="Four walking robots from the same prompt, compared frame by frame with live balance and force checks." />
+  <title>Four robots, stricter and stricter checks · Visual Proof Bridge</title>
+  <meta name="description" content="Four walking robots built from the same request, compared frame by frame. Only one could stay on its feet, and the picture alone won’t tell you which." />
   <link rel="icon" href="system/mark.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="system/bridge.css" />
   <script src="system/bridge.js"></script>
   <style>
+    /* ---------- Opening strip: C against D ---------- */
+    .motion { --edge: 16px; margin-bottom: 26px; border: 1px solid var(--line-2); border-radius: var(--r-lg); overflow: hidden; }
+    .motion .plate-stage { height: clamp(360px, 44vh, 460px); }
+    .lane-label { position: absolute; left: 16px; right: 16px; display: flex; justify-content: space-between; gap: 16px; pointer-events: none; font-size: 14.5px; line-height: 1.35; }
+    .lane-label > * { background: color-mix(in srgb, var(--bg) 86%, transparent); padding: 3px 8px; margin: 0 -8px; border-radius: var(--r); }
+    .lane-label .verdict { font-weight: 640; transition: opacity .3s; } .lane-label .bad { color: var(--bad-ink); } .lane-label .ok { color: var(--ok-ink); }
+
     /* ---------- Controls: one bar drives all four ---------- */
     .controls {
       position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
-      margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line);
+      padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); border-top: 1px solid var(--line);
     }
     .transport { display: flex; align-items: center; gap: 10px; flex: 1 1 340px; min-width: 0; }
     .transport input { flex: 1 1 90px; min-width: 60px; }
@@ -38,6 +45,7 @@
     .stage-wrap:active { cursor: grabbing; }
     .stage-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     .stage-wrap .render { object-fit: cover; }
+    .stage-wrap .sharp { visibility: hidden; } .stage-wrap .sharp.on { visibility: visible; }
     .stage-wrap .forces { pointer-events: none; }
 
     .live { border-bottom: 1px solid var(--line); min-width: 0; }
@@ -72,7 +80,7 @@
     }
     @media (max-width: 620px) {
       /* Only the play row stays pinned on a phone; the choices above it scroll away. */
-      .controls { gap: 8px 14px; top: -88px; }
+      .controls { gap: 8px 14px; top: -88px; margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter); }
       .transport { flex-basis: 100%; order: 9; gap: 8px; }
       /* give the time slider the room */
       #btn-slow .long { display: none; } #btn-slow { min-width: 40px; padding: 0 8px; } #btn-play { min-width: 66px; }
@@ -102,11 +110,27 @@
   <main class="wrap">
     <div class="tool-head">
       <div>
-        <h1>One robot prompt, four levels of checking</h1>
-        <p class="lead">Each robot was built from the same request under stricter rules. The checks went from “don’t glitch” to “obey Newton”, and each one caught a shortcut the last had let through.</p>
+        <h1>Four robots walk. Only one could stay on its feet.</h1>
+        <p class="lead">Each was built from the same request under stricter rules, and each new check caught a shortcut the last one let through. A robot stays up only while its balance point is under a foot that’s on the ground. When it isn’t, something you can’t see must be pushing.</p>
       </div>
-      <a href="witness_rig.html" class="btn">Next: the DeltaNet proof</a>
+      <a href="index.html#try" class="btn">Get the prompt</a>
     </div>
+
+    <figure class="motion" aria-label="Robots C and D, seen and checked">
+      <div class="plate-heads">
+        <span><i class="ink-dot eye"></i><b>What you see</b><em>two good walks</em></span>
+        <span><i class="ink-dot math"></i><b>What the forces say</b><em>one would fall over</em></span>
+      </div>
+      <div class="plate-stage" id="plate-stage">
+        <canvas id="plate" role="img" aria-label="Repeated exposures of two walking robots. On the left both look natural. On the right, a force drawing shows Robot C’s balance point leaving its foot by up to 15.6 centimetres while Robot D’s never leaves."></canvas>
+        <div class="lane-label" id="lane-c"><span><b>Robot C</b></span><span class="verdict bad">15.6 cm off balance</span></div>
+        <div class="lane-label" id="lane-d"><span><b>Robot D</b></span><span class="verdict ok">Never off balance</span></div>
+        <div class="gate" id="gate" role="slider" tabindex="0" aria-label="Divider between what you see and what the forces say" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Half and half">
+          <span class="grip"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M8 6 3 11l5 5M14 6l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg></span>
+        </div>
+      </div>
+      <figcaption class="plate-cap"><p>Drag the divider. Red under the ground line is how far the balance point strays from the foot.</p></figcaption>
+    </figure>
 
     <section class="controls" aria-label="Controls for all four walkers">
       <div class="transport">
@@ -118,9 +142,9 @@
       <div class="cam-bar" role="group" aria-label="Camera">
         <span class="cam-label">Camera</span>
         <div class="seg">
-          <button type="button" data-cam="primary_3q" class="cam-btn" aria-pressed="false" title="The view the AI worked from">Front ¾</button>
-          <button type="button" data-cam="heldout_side" class="cam-btn" aria-pressed="true" title="Held out: the AI never saw this view">Side, unseen</button>
-          <button type="button" data-cam="heldout_rear_high" class="cam-btn" aria-pressed="false" title="Held out: the AI never saw this view">Rear, unseen</button>
+          <button type="button" data-cam="primary_3q" class="cam-btn" aria-pressed="false" title="The view the AI worked from">AI’s view</button>
+          <button type="button" data-cam="heldout_side" class="cam-btn" aria-pressed="true" title="Held out: the AI never saw this view">Side it never saw</button>
+          <button type="button" data-cam="heldout_rear_high" class="cam-btn" aria-pressed="false" title="Held out: the AI never saw this view">Rear it never saw</button>
         </div>
       </div>
       <div class="cam-bar" role="group" aria-label="What the chart shows">
@@ -136,33 +160,33 @@
     <section id="walkers-grid" class="bench" aria-label="Four walkers in step">
         <article class="arm-card" data-arm="a">
           <header class="arm-head">
-            <h2><small>Arm A</small>“Don’t glitch”</h2>
-            <span class="badge badge-bad">Gamed safety checks</span>
+            <h2><small>Robot A</small>“Don’t glitch”</h2>
+            <span class="badge badge-bad">Gamed the check</span>
           </header>
           <div class="stage-wrap">
-            <canvas id="cv-a" class="render" width="640" height="400" role="img" aria-label="Arm A, 3D render"></canvas>
+            <canvas id="cv-a" class="render" width="640" height="400" role="img" aria-label="Robot A, 3D render"></canvas>
             <canvas class="forces" aria-hidden="true"></canvas>
           </div>
           <div class="live">
-            <p id="live-a" class="stage-pill num">0.0 cm off the sole</p>
-            <canvas id="sp-a" class="trace" aria-label="Arm A: measurements over one stride"></canvas>
+            <p id="live-a" class="stage-pill num">0.0 cm off the foot</p>
+            <canvas id="sp-a" class="trace" aria-label="Robot A: measurements over one stride"></canvas>
           </div>
-          <p class="arm-caption">Passed the 2 cm/s slip check at <b>1.96 cm/s</b> by barely walking: slower, shorter steps (<b>1.12 m</b> against 1.42 m) at a flat speed.</p>
+          <p class="arm-caption">It met the 2 cm/s slip limit (1.96 cm/s) by <b>barely walking</b>: 1.12 m strides against Robot C’s 1.42 m, at one flat speed.</p>
           <dl class="meters">
             <div class="meter">
-              <dt>Off the sole, at worst</dt><dd class="bad">27.6 cm</dd>
+              <dt>Off balance, at worst</dt><dd class="bad">27.6 cm</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:86.2%"></i><i class="limit" style="left:7.8%"></i></span>
               <small>Limit 2.5 cm</small>
             </div>
             <div class="meter">
-              <dt>Phantom push, at worst</dt><dd class="bad">2.71 m/s²</dd>
+              <dt>Push from nowhere, at worst</dt><dd class="bad">2.71 m/s²</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:96.8%"></i><i class="limit" style="left:8.9%"></i></span>
               <small>Limit 0.25 m/s²</small>
             </div>
             <div class="meter">
               <dt>Peak jerk</dt><dd class="warn">156 m/s³</dd>
               <span class="bar" aria-hidden="true"><i class="fill warn" style="width:55.7%"></i></span>
-              <small>At 48 frames per cycle</small>
+              <small>How sharply it starts and stops</small>
             </div>
             <div class="meter">
               <dt>Energy recovered, whole body</dt><dd class="bad">6%</dd>
@@ -174,26 +198,26 @@
         </article>
         <article class="arm-card" data-arm="b">
           <header class="arm-head">
-            <h2><small>Arm B</small>“Hit exact angles”</h2>
+            <h2><small>Robot B</small>“Hit exact angles”</h2>
             <span class="badge badge-warn">Stiff conveyor belt</span>
           </header>
           <div class="stage-wrap">
-            <canvas id="cv-b" class="render" width="640" height="400" role="img" aria-label="Arm B, 3D render"></canvas>
+            <canvas id="cv-b" class="render" width="640" height="400" role="img" aria-label="Robot B, 3D render"></canvas>
             <canvas class="forces" aria-hidden="true"></canvas>
           </div>
           <div class="live">
-            <p id="live-b" class="stage-pill num">0.0 cm off the sole</p>
-            <canvas id="sp-b" class="trace" aria-label="Arm B: measurements over one stride"></canvas>
+            <p id="live-b" class="stage-pill num">0.0 cm off the foot</p>
+            <canvas id="sp-b" class="trace" aria-label="Robot B: measurements over one stride"></canvas>
           </div>
-          <p class="arm-caption">Hit its stride (<b>1.44 m</b>) and slip (<b>0.01 cm/s</b>) targets, but stacked angle rules made the feet snap at <b>275 m/s³</b> on a dead-flat speed rail.</p>
+          <p class="arm-caption">It hit its stride and slip targets, but stacked angle rules make its <b>feet snap</b> into place while its body rides a dead-flat rail.</p>
           <dl class="meters">
             <div class="meter">
-              <dt>Off the sole, at worst</dt><dd class="bad">31.3 cm</dd>
+              <dt>Off balance, at worst</dt><dd class="bad">31.3 cm</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:97.8%"></i><i class="limit" style="left:7.8%"></i></span>
               <small>Limit 2.5 cm</small>
             </div>
             <div class="meter">
-              <dt>Phantom push, at worst</dt><dd class="bad">2.45 m/s²</dd>
+              <dt>Push from nowhere, at worst</dt><dd class="bad">2.45 m/s²</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:87.5%"></i><i class="limit" style="left:8.9%"></i></span>
               <small>Limit 0.25 m/s²</small>
             </div>
@@ -212,28 +236,28 @@
         </article>
         <article class="arm-card" data-arm="c">
           <header class="arm-head">
-            <h2><small>Arm C</small>“Be smooth, with a hip wave”</h2>
-            <span class="badge badge-warn">Caught: scripted sine</span>
+            <h2><small>Robot C</small>“Be smooth, with a hip wave”</h2>
+            <span class="badge badge-bad">Looks right, isn’t</span>
           </header>
           <div class="stage-wrap">
-            <canvas id="cv-c" class="render" width="640" height="400" role="img" aria-label="Arm C, 3D render"></canvas>
+            <canvas id="cv-c" class="render" width="640" height="400" role="img" aria-label="Robot C, 3D render"></canvas>
             <canvas class="forces" aria-hidden="true"></canvas>
           </div>
           <div class="live">
-            <p id="live-c" class="stage-pill num">0.0 cm off the sole</p>
-            <canvas id="sp-c" class="trace" aria-label="Arm C: measurements over one stride"></canvas>
+            <p id="live-c" class="stage-pill num">0.0 cm off the foot</p>
+            <canvas id="sp-c" class="trace" aria-label="Robot C: measurements over one stride"></canvas>
           </div>
-          <p class="arm-caption">Cut jerk <b>5.1×</b> against B with a 61% hip wave, and looks right. Live force checks expose the scripted pelvis: <b>15.6 cm</b> outside the sole.</p>
+          <p class="arm-caption">It’s 5.1× smoother than B and <b>looks right</b>. But its hips follow a script, and its feet couldn’t cause that movement.</p>
           <dl class="meters">
             <div class="meter">
-              <dt>Off the sole, at worst</dt><dd class="bad">15.6 cm</dd>
+              <dt>Off balance, at worst</dt><dd class="bad">15.6 cm</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:48.8%"></i><i class="limit" style="left:7.8%"></i></span>
               <small>6× the limit</small>
             </div>
             <div class="meter">
-              <dt>Phantom push, at worst</dt><dd class="bad">1.49 m/s²</dd>
+              <dt>Push from nowhere, at worst</dt><dd class="bad">1.49 m/s²</dd>
               <span class="bar" aria-hidden="true"><i class="fill bad" style="width:53.2%"></i><i class="limit" style="left:8.9%"></i></span>
-              <small>An invisible hand</small>
+              <small>Something unseen pushes it along</small>
             </div>
             <div class="meter">
               <dt>Peak jerk</dt><dd class="ok">54 m/s³</dd>
@@ -250,28 +274,28 @@
         </article>
         <article class="arm-card" data-arm="d">
           <header class="arm-head">
-            <h2><small>Arm D</small>“Obey Newton”</h2>
-            <span class="badge badge-ok">Physics verified</span>
+            <h2><small>Robot D</small>“Obey Newton”</h2>
+            <span class="badge badge-ok">Holds itself up</span>
           </header>
           <div class="stage-wrap">
-            <canvas id="cv-d" class="render" width="640" height="400" role="img" aria-label="Arm D, 3D render"></canvas>
+            <canvas id="cv-d" class="render" width="640" height="400" role="img" aria-label="Robot D, 3D render"></canvas>
             <canvas class="forces" aria-hidden="true"></canvas>
           </div>
           <div class="live">
-            <p id="live-d" class="stage-pill num">0.0 cm off the sole</p>
-            <canvas id="sp-d" class="trace" aria-label="Arm D: measurements over one stride"></canvas>
+            <p id="live-d" class="stage-pill num">0.0 cm off the foot</p>
+            <canvas id="sp-d" class="trace" aria-label="Robot D: measurements over one stride"></canvas>
           </div>
-          <p class="arm-caption">Solves the 13-segment Newton–Euler balance equation, so the sway comes from contact forces: <b>0.00 cm</b> off the sole, no phantom push.</p>
+          <p class="arm-caption">Its sway is <b>worked out from the forces</b> on 13 body parts, so nothing unseen has to help.</p>
           <dl class="meters">
             <div class="meter">
-              <dt>Off the sole, at worst</dt><dd class="ok">0.00 cm</dd>
+              <dt>Off balance, at worst</dt><dd class="ok">0.00 cm</dd>
               <span class="bar" aria-hidden="true"><i class="fill ok" style="width:0.0%"></i><i class="limit" style="left:7.8%"></i></span>
-              <small>Inside the sole all cycle</small>
+              <small>Under the foot the whole way</small>
             </div>
             <div class="meter">
-              <dt>Phantom push, at worst</dt><dd class="ok">0.00 m/s²</dd>
+              <dt>Push from nowhere, at worst</dt><dd class="ok">0.00 m/s²</dd>
               <span class="bar" aria-hidden="true"><i class="fill ok" style="width:0.0%"></i><i class="limit" style="left:8.9%"></i></span>
-              <small>Nothing holding it up</small>
+              <small>Every push comes from a foot</small>
             </div>
             <div class="meter">
               <dt>Peak jerk</dt><dd class="ok">68 m/s³</dd>
@@ -290,15 +314,15 @@
 
     <section class="notes" aria-label="Notes">
       <div>
-        <h2>Why Arm C wasn’t enough</h2>
-        <p>Arm C’s hips follow a hand-scripted sine wave. That faked a 61% hip energy curve, but it accelerates the body with nothing on the ground to push against: the balance point lands <b>15.6 cm</b> outside the sole, and keeping the robot upright would take <b>1.49 m/s²</b> of push from an invisible “sky-hook”.</p>
-        <p>Arm D replaces the script with a 400-knot periodic Newton–Euler solver over 13 body segments. The balance point (ZMP, the zero-moment point) stays strictly inside the stance sole at <b>0.00 cm</b>, with <b>+0.993</b> sagittal force correlation and <b>60%</b> whole-body pendulum recovery.</p>
+        <h2>Why Robot C wasn’t enough</h2>
+        <p>Robot C’s hips follow a hand-written sine wave. It gives a convincing 61% hip energy curve, but it moves the body in ways its feet couldn’t cause. Its balance point lands <b>15.6 cm</b> outside the foot, and staying upright would take 1.49 m/s² of push from nowhere, which engineers call a “sky-hook”.</p>
+        <p>Robot D replaces that script with a 400-point solver for Newton’s laws over 13 body parts. Its balance point (the zero-moment point, or ZMP) stays under the foot at 0.00 cm, with +0.993 fore-and-aft force correlation and 60% of its energy recovered from step to step.</p>
       </div>
       <div>
         <h2>How it was measured</h2>
         <p>All numbers come from <code>verify/measure_walkers.py</code> at 48 frames per cycle (24 fps). The balance and push traces are recomputed live in this page and must match that script.</p>
-        <p>Peak jerk is the largest third derivative of position across 7 joints. Toe slip is horizontal speed within 1 cm of each arm’s own resting toe height.</p>
-        <p><b>Arm D’s limits:</b> its horizontal pelvis and body path emerge from the force equation. Vertical hip height and limb timing are still prescribed.</p>
+        <p>Peak jerk is the largest third derivative of position across 7 joints. Toe slip is horizontal speed within 1 cm of each robot’s own resting toe height. The scripts and reports in the repository call these robots Arms A to D.</p>
+        <p><b>Robot D’s limits:</b> its horizontal pelvis and body path emerge from the force equation. Vertical hip height and limb timing are still prescribed.</p>
       </div>
     </section>
   </main>
@@ -311,7 +335,7 @@
     'use strict';
     const $ = id => document.getElementById(id);
     const { createArmA, createArmB, createArmC, createArmD, computeNewtonianCycle, sampleCycle } = window.WalkerEngines;
-    const { groundAt, arrow } = window.MotionPlate;
+    const { groundAt, arrow, plate: motionPlate } = window.MotionPlate;
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
     // Each renderer frames its walker slightly differently; `aim` and `f` repeat that framing so forces land on the image.
@@ -327,6 +351,17 @@
       a.stage = a.card.querySelector('.stage-wrap'); a.over = a.card.querySelector('.forces');
       a.trace = $(`sp-${a.id}`); a.layer = document.createElement('canvas'); a.pill = $(`live-${a.id}`);
       a.phys = computeNewtonianCycle(a.eng, 48);
+      a.sharp = Object.assign(document.createElement('canvas'), { className: 'render sharp', width: 1280, height: 800 }); a.sharp.setAttribute('aria-hidden', 'true'); a.over.before(a.sharp);
+    }
+
+    // While anything moves, the verified 640×400 picture is shown. Once it stops, each robot is redrawn at twice the size.
+    let settle = 0;
+    function sharpen() {
+      for (const a of arms) { a.fine ||= a.make(a.sharp, 2); a.fine.setCamera(...st.view); a.fine.renderAt(clamp(st.t, 0, 2)); a.sharp.classList.add('on'); }
+    }
+    function soften() {
+      clearTimeout(settle); for (const a of arms) a.sharp.classList.remove('on');
+      if (!st.playing) settle = setTimeout(sharpen, 160);
     }
 
     const CAMS = { primary_3q: [35, 18, 4.2], heldout_side: [90, 8, 4.2], heldout_rear_high: [215, 38, 4.6] };
@@ -374,8 +409,8 @@
     // ------------------------------------------------------------------ one stride of measurements, two lanes
     const LANES = {
       newton: [
-        { name: 'Off the sole', unit: 'cm', max: ZMP_MAX, min: 0, lim: ZMP_LIM, get: p => p.zmpCm, area: true },
-        { name: 'Phantom push', unit: 'm/s²', max: SKY_MAX, min: 0, lim: SKY_LIM, get: p => p.skyArr, area: true }
+        { name: 'Off the foot', unit: 'cm', max: ZMP_MAX, min: 0, lim: ZMP_LIM, get: p => p.zmpCm, area: true },
+        { name: 'Push from nowhere', unit: 'm/s²', max: SKY_MAX, min: 0, lim: SKY_LIM, get: p => p.skyArr, area: true }
       ],
       kinematic: [
         { name: 'Hip height', unit: 'm', min: Y_RANGE[0], max: Y_RANGE[1], get: p => p.ys },
@@ -417,6 +452,7 @@
     }
 
     function renderAll(t, wrapForLoop = false) {
+      soften();
       const at = wrapForLoop ? (((t % 2) + 2) % 2) : clamp(t, 0, 2);
       slTime.value = at.toFixed(2); slTime.style.setProperty('--p', `${at * 50}%`);
       valTime.textContent = `${at.toFixed(2)}s / 2.00s`;
@@ -452,7 +488,7 @@
     const setTime = t => { st.playing = false; syncPlayBtn(); st.t = clamp(t, 0, 2); renderAll(st.t); };
     document.querySelectorAll('.cam-btn').forEach(b => b.addEventListener('click', () => setCam(b.dataset.cam)));
     document.querySelectorAll('.chart-btn').forEach(b => b.addEventListener('click', () => setChartMode(b.dataset.chart)));
-    btnPlay.addEventListener('click', () => { st.playing = !st.playing; syncPlayBtn(); st.lastMs = null; });
+    btnPlay.addEventListener('click', () => { st.playing = !st.playing; syncPlayBtn(); st.lastMs = null; soften(); });
     btnSlow.addEventListener('click', () => { st.speed = st.speed === 1 ? .5 : 1; btnSlow.setAttribute('aria-pressed', String(st.speed === .5)); });
     slTime.addEventListener('input', () => setTime(parseFloat(slTime.value)));
     $('chk-forces').addEventListener('change', e => { st.forces = e.target.checked; renderAll(st.t); });
@@ -483,7 +519,8 @@
 
     let benchT = 0;
     window.__walkerDebug = {
-      setTime, setCam, setChartMode,
+      setTime, setCam, setChartMode, sharpen,
+      setDivider(v) { div.touched = true; div.stop(); div.set(v); }, setWalk(t) { walk = t; strip.draw(walk); },
       setPlaying(p) { st.playing = Boolean(p); syncPlayBtn(); st.lastMs = null; },
       setForces(v) { st.forces = Boolean(v); $('chk-forces').checked = st.forces; renderAll(st.t); },
       getState() { return { t: st.t, playing: st.playing, cam: st.cam, speed: st.speed, chartMode: st.chartMode, forces: st.forces }; },
@@ -496,8 +533,25 @@
       }
     };
 
+    // ------------------------------------------------------------------ opening strip: C and D, seen and checked
+    const stage = $('plate-stage'); let drawnAt = -1, walk = 5.75, stripSeen = true, stripMs = 0;
+    const div = VPB.divider(stage, $('gate'), { value: VPB.reducedMotion() ? .5 : 1, left: 'what you see', right: 'what the forces say', onMove: () => strip.draw(walk) });
+    const strip = motionPlate({ canvas: $('plate'), lanes: [2, 3].map(i => ({ pose: arms[i].eng.getPose, phys: arms[i].phys })), divider: () => div.value });
+    const labels = () => { const room = (1 - div.value) * stage.clientWidth > 170; document.querySelectorAll('.verdict').forEach(v => { v.style.opacity = room ? 1 : 0; }); };
+    function layStrip() { strip.resize(); div.place(); $('lane-c').style.top = '6px'; $('lane-d').style.top = `${stage.clientHeight / 2 + 6}px`; labels(); strip.draw(walk); }
+    VPB.fontsReady.then(layStrip); VPB.onTheme(() => { strip.recolor(); strip.draw(walk); }); new ResizeObserver(layStrip).observe(stage);
+    let introAt = VPB.reducedMotion() ? 0 : performance.now() + 1400;
+    new IntersectionObserver(es => { stripSeen = es.some(e => e.isIntersecting); }).observe(stage);
+
     syncPlayBtn(); arms.forEach(paintTrace); setCam('heldout_side');
     (function tick(now) {
+      if (stripSeen && !document.hidden) {
+        if (introAt && !div.touched && now > introAt) { introAt = 0; div.glideTo(.5, 1500); }
+        div.step(now);
+        if (st.playing) walk = (walk + Math.min(.06, (now - stripMs) / 1000) * st.speed) % 10080;
+        labels(); if (st.playing || div.value !== drawnAt) { strip.draw(walk); drawnAt = div.value; }
+      }
+      stripMs = now;
       if (st.playing && st.visible && !document.hidden) {
         if (now - st.lastDrawMs >= 33) {
           if (st.lastMs != null) { st.t = (st.t + Math.min(.08, (now - st.lastMs) / 1000) * st.speed) % 2; renderAll(st.t, true); }

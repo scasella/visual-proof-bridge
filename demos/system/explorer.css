@@ -42,7 +42,7 @@
 .stage { overflow: hidden; display: flex; flex-direction: column; }
 .stage canvas { width: 100%; }
 .cv-3d { height: clamp(400px, 60vh, 600px); }
-.cv-2d { flex: 1 1 auto; min-height: 268px; height: 0; }
+.cv-2d { flex: 1 1 auto; min-height: 284px; height: 0; }
 .plot-2d { display: flex; flex-direction: column; min-height: 318px; overflow: hidden; padding-bottom: 4px; }
 .plot-2d .panel-head { border-bottom: 0; padding-bottom: 2px; }
 .sec { padding: 15px 16px 16px; border-top: 1px solid var(--line); }
@@ -66,7 +66,9 @@
 .verdict-row .badge { flex: none; margin-top: 0; font-size: 13.5px; }
 .verdict-row .say { font-size: 15px; line-height: 1.5; flex: 1 1 auto; min-width: 0; }
 .verdict-row .aside { flex: none; max-width: 32ch; font-size: 13px; line-height: 1.45; color: var(--muted); text-align: right; padding-top: 2px; }
-@media (max-width: 900px) { .verdict-row { flex-wrap: wrap; } .verdict-row .say { flex-basis: 100%; } .verdict-row .aside { max-width: none; text-align: left; padding-top: 0; } }
+@media (max-width: 900px) { .verdict-row { flex-wrap: wrap; } .verdict-row .say { flex-basis: 100%; } .verdict-row .aside { flex: 1 1 100%; max-width: none; text-align: left; padding-top: 0; } }
+.lead-tag { margin: 0 4px 0 0; vertical-align: 2px; background: none; border: 1px solid var(--line-2); }
+.lead-tag::before { display: none; }
 .flat { background: var(--surface-2); color: var(--fg); }
 
 /* ---------- View bar and legend. The legend is the layer switch. ---------- */

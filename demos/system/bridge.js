@@ -38,12 +38,13 @@
     <path d="M4.25 13a8.5 8.5 0 0 1 15.5 0a8.5 8.5 0 0 1-15.5 0Z" fill="var(--fg)"/>
     <circle cx="12" cy="13" r="2.1" fill="var(--bg)"/></svg>`;
 
+  // everyday demos first, then the two proofs meant for people who work on models
   const PAGES = [
-    ['walkers', 'walker_compare.html', 'Walkers'],
-    ['deltanet', 'witness_rig.html', 'DeltaNet proof'],
+    ['grasp', 'robot_grasp.html', 'Cup'],
+    ['walkers', 'walker_compare.html', 'Four robots'],
+    ['viewer', 'bundle_viewer.html', 'Bundle viewer'],
     ['momentum', 'stale_momentum_rig.html', 'Momentum proof'],
-    ['grasp', 'robot_grasp.html', 'Cup grasp'],
-    ['viewer', 'bundle_viewer.html', 'Bundle viewer']
+    ['deltanet', 'witness_rig.html', 'Memory proof']
   ];
 
   /** On GitHub Pages, <owner>.github.io/<repo>/ tells us where the source lives (so forks link to themselves). */
@@ -80,6 +81,8 @@
       <ul>${src ? `<li><a href="${src}">Source on GitHub</a></li><li><a href="${src}/tree/main/prompts">Prompts</a></li><li><a href="${src}/tree/main/verify">Verification scripts</a></li>` : ''}
       <li><a href="index.html">All demos</a></li></ul></div>`;
     document.currentScript.replaceWith(el);
+    // links into the source go to GitHub's rendered pages when the site is served from there
+    if (src) for (const a of document.querySelectorAll('a[data-repo]')) a.href = a.dataset.repo ? `${src}/tree/main/${a.dataset.repo}` : src;
   }
 
   // ---------------------------------------------------------------- controls
@@ -92,6 +95,42 @@
   }
   document.addEventListener('input', e => { if (e.target.type === 'range') syncRanges(e.target.parentNode); });
   document.addEventListener('DOMContentLoaded', () => syncRanges());
+
+  /** A divider someone drags across a strip, clicks to, or moves with the arrow keys. Call step(now) once a frame while it glides. */
+  function divider(stage, handle, { value = .5, left, right, onMove }) {
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    let g = value, glide = null;
+    const self = {
+      touched: false,
+      get value() { return g; },
+      place() {
+        handle.style.left = `${g * 100}%`;
+        const pct = Math.round(g * 100);
+        handle.setAttribute('aria-valuenow', pct);
+        handle.setAttribute('aria-valuetext', pct > 96 ? `Showing ${left}` : pct < 4 ? `Showing ${right}` : `${pct}% ${left}, ${100 - pct}% ${right}`);
+      },
+      set(v) { g = clamp01(v); self.place(); onMove(g); },
+      glideTo(to, ms) {
+        const a = g, t0 = performance.now();
+        glide = now => { const u = clamp01((now - t0) / ms); g = a + (to - a) * (u < .5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2); self.place(); if (u >= 1) glide = null; };
+      },
+      stop() { glide = null; },
+      step(now) { if (glide) glide(now); }
+    };
+    const at = e => { const r = stage.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+    let dragging = false;
+    handle.addEventListener('pointerdown', e => { self.touched = dragging = true; glide = null; handle.setPointerCapture(e.pointerId); e.preventDefault(); handle.focus({ preventScroll: true }); });
+    handle.addEventListener('pointermove', e => { if (dragging) self.set(at(e)); });
+    for (const ev of ['pointerup', 'pointercancel']) handle.addEventListener(ev, () => { dragging = false; });
+    handle.addEventListener('keydown', e => {
+      const d = e.shiftKey ? .15 : .04;
+      const to = { ArrowLeft: g - d, ArrowDown: g - d, ArrowRight: g + d, ArrowUp: g + d, Home: 0, End: 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault(); self.touched = true; glide = null; self.set(to);
+    });
+    stage.addEventListener('click', e => { if (handle.contains(e.target)) return; self.touched = true; if (VPB.reducedMotion()) self.set(at(e)); else self.glideTo(at(e), 420); });
+    return self;
+  }
 
   /** Copy text and confirm on the button itself. */
   async function copy(btn, text, field) {
@@ -139,6 +178,6 @@
   const fontsReady = Promise.all(['500 13px "Bridge Sans"', '640 13px "Bridge Sans"', '400 14px "Bridge Math"', '500 12px "Bridge Mono"']
     .map(f => document.fonts.load(f, 'Aβμ≤'))).catch(() => {});
 
-  window.VPB = { isDark, toggleTheme, onTheme, tokens, masthead, footer, syncRanges, copy, fit, label, FONT, fontsReady,
+  window.VPB = { isDark, toggleTheme, onTheme, tokens, masthead, footer, repoUrl, syncRanges, divider, copy, fit, label, FONT, fontsReady,
     reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches };
 })();
