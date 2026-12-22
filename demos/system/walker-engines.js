@@ -340,7 +340,7 @@ window.WalkerEngines = (() => {
    * moves, together with what shade() needs to lay each robot's own contact shadows on the pixels near its feet.
    */
   const floorPlate = (() => {
-    const {max,min,abs,round,sqrt} = Math, W=640, N=W*400, words=new Uint32Array(N), depth=new Float32Array(N), from=new Int16Array(400), to=new Int16Array(400);
+    const {max,min,abs,floor,sqrt} = Math, W=640, N=W*400, words=new Uint32Array(N), depth=new Float32Array(N), from=new Int16Array(400), to=new Int16Array(400);
     const near=Array.from({length:5},()=>new Float64Array(N)), [LIT,LINES,SOFT,PX,PZ]=near; // light, grid, body shade, floor position
     const base=new Uint8ClampedArray(words.buffer); base.set([19,31,44,255]); const SKY=words[0];
     const ink=(out,o,l,g)=>{ out[o]=19+.62*l+.65*g; out[o+1]=31+.86*l+.9*g; out[o+2]=44+l+g; out[o+3]=255; };
@@ -377,9 +377,9 @@ window.WalkerEngines = (() => {
         const vx=v*up[0], vz=v*up[2], wide=w*(1+d*.48), fine=4*wide;
         for(let i=0;i<W;i++){
           const u=(i-319.5)/focal, x=e0+d*(u*r0+vx-b0), z=e2+d*(u*r2+vz-b2), r=x*x+(z-travelled)**2;
-          const fade=1/(1+.17*r), x4=4*x, z4=4*z;
-          const thin=min(abs(x4-round(x4)),abs(z4-round(z4)))/fine, bold=min(abs(x-round(x)),abs(z-round(z)))/wide;
-          const g=thin<1||bold<1 ? fade*(22*max(0,1-thin)+15*max(0,1-bold)) : 0, l=fade*47;
+          const fade=1/(1+.17*r), l=fade*47, x4=4*x, z4=4*z, line=min(abs(x4-floor(x4+.5)),abs(z4-floor(z4+.5)));
+          // every metre line is also a quarter-metre line, so away from the thin lines there is nothing bold to look for
+          const g=line<fine ? fade*(22*(1-line/fine)+15*max(0,1-min(abs(x-floor(x+.5)),abs(z-floor(z+.5)))/wide)) : 0;
           if(r<1.6){
             const k=row+i; if(!to[j]) from[j]=i; to[j]=i+1;
             LIT[k]=l; LINES[k]=g; SOFT[k]=.55*Math.exp(-5*r); PX[k]=x; PZ[k]=z;

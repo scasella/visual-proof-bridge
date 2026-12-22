@@ -211,7 +211,7 @@ sub, sup { font-size: max(.74em, 12px); line-height: 0; }
   min-height: 36px; padding: 7px 14px; border-radius: var(--r); border: 1px solid var(--line-2);
   background: transparent; color: var(--fg);
   font-family: var(--sans); font-size: 14px; font-weight: 580; line-height: 1.25; text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: box-shadow .22s var(--ease), background-color .15s, border-color .15s;
+  transition: box-shadow .22s var(--ease), border-color .15s;
 }
 .btn:hover, .btn-ghost:hover, .icon-btn:hover { border-color: var(--fg); background: color-mix(in srgb, var(--fg) 4%, transparent); }
 .btn-primary {

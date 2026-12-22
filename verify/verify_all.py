@@ -20,6 +20,7 @@ Anti-mutation, parity, pixel-parity, contrast, mobile & UX verification gate for
    - WCAG >= 4.5 contrast in BOTH light & dark mode (including accent text & homepage goal tiles).
    - Min font >= 12px & zero horizontal overflow at 390x844 mobile across all 3 pages.
 """
+import base64
 import copy
 import io
 import json
@@ -159,6 +160,17 @@ def check_min_font(page, label):
       return bad;
     }""")
     assert not bad, f"Sub-12px font violation on {label}: {bad[:5]}"
+
+
+def read_canvas(page, selector: str) -> np.ndarray:
+    """Exact RGBA bytes of a 640x400 canvas. Base64 rather than a JSON list of a million numbers: same bytes, far quicker."""
+    b64 = page.evaluate("""(sel) => {
+      const d = document.querySelector(sel).getContext('2d').getImageData(0, 0, 640, 400).data;
+      let s = '';
+      for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode.apply(null, d.subarray(i, i + 32768));
+      return btoa(s);
+    }""", selector)
+    return np.frombuffer(base64.b64decode(b64), dtype=np.uint8).astype(np.int16)
 
 
 def main():
@@ -321,6 +333,11 @@ def main():
         assert tok in idx_html, f"Anti-mutation FAIL: '{tok}' missing from index.html"
     for tok in [f"{tighten_ratio}×", f"{g4['decided_without_replay_pct']}%", "32×", "1 in 7", f"{n8_1l}%", f"{n264_loss}%"]:
         assert tok in readme, f"Anti-mutation FAIL: '{tok}' missing from README.md"
+    late = reg["abc_early_long_n264"]
+    for tok in [f"loses **{100 - late['single_layer_proxy_win_pct']:.1f}%**", f"loses **{n264_loss}%**", f"**{late['median_proxy_err'] / late['median_noup_err']:.1f}×**", f"**{late['in_T_eff_third_pct']}%**, with `{late['T_eff_third_proxy_losses']}`"]:
+        assert tok in readme, f"Anti-mutation FAIL: '{tok}' missing from README.md"
+    for pic in set(re.findall(r'(?:src|srcset)="([^"]+)"|!\[[^\]]*\]\(([^)]+)\)', readme)):
+        assert (ROOT / (pic[0] or pic[1])).exists(), f"README picture missing: {pic}"
     for tok in [f"{tighten_ratio}×", "32×", "1 in 7"]:
         assert tok in rig_html, f"Anti-mutation FAIL: '{tok}' missing from witness_rig.html"
     assert "const val = (2 - beta) / (3 * n * beta);" in rig_html, "Safe-zone curve formula altered in witness_rig.html!"
@@ -345,6 +362,14 @@ def main():
         assert "http://" not in txt and "https://" not in txt, f"External URL found in {name}!"
         assert "gpt-6.3-astra" not in txt, f"Model lock-in string 'gpt-6.3-astra' found in {name}!"
         check_js_syntax(p)
+    for p in sorted((DEMOS / "system").glob("*.*s")):  # shared .css and .js
+        # the masthead's link to the source repo is the only address allowed: a place to go, not something loaded
+        urls = set(re.findall(r"https?://[\w.-]*", p.read_text())) - {"https://github.com"}
+        assert not urls, f"External URL found in system/{p.name}: {urls}"
+        if p.suffix == ".js":
+            subprocess.run(["node", "--check", str(p)], check=True, capture_output=True, text=True)
+    grasp = subprocess.run([sys.executable, str(ROOT / "verify" / "ood_robot_grasp" / "verify_grasp.py"), str(DEMOS / "robot_grasp.html")], capture_output=True, text=True)
+    assert grasp.returncode == 0 and "[PASS]" in grasp.stdout, f"Robot grasp physics FAIL:\n{grasp.stdout}{grasp.stderr}"
     print("3. Zero external CDNs + zero model lock-in + node --check PASS across all 6 demo pages")
 
     # 4. 65-case exact math parity + full Chrome interactive/visual/contrast/mobile/pixel-parity audit
@@ -594,7 +619,7 @@ def main():
         # Verify ALL FOUR walker canvases (cv-a, cv-b, cv-c, cv-d) render non-empty robot bodies!
         wpage.evaluate("() => { window.__walkerDebug.setCam('heldout_side'); window.__walkerDebug.setTime(0.34); }")
         for cv_id in ("cv-a", "cv-b", "cv-c", "cv-d"):
-            arr = np.array(wpage.evaluate(f"() => Array.from(document.getElementById('{cv_id}').getContext('2d').getImageData(0,0,640,400).data)"), dtype=np.int16)
+            arr = read_canvas(wpage, f"#{cv_id}")
             rgb = arr.reshape(400, 640, 4)[:, :, :3]
             body_px = int(np.sum((rgb[:, :, 0] > 110) & (rgb[:, :, 1] > 115)))
             assert body_px > 1200, f"{cv_id} body missing/invisible: body_px={body_px}"
@@ -613,8 +638,8 @@ def main():
                 for cname, (az, el, dist) in cam_angles.items():
                     wpage.evaluate(f"() => {{ window.__walkerDebug.setCam('{cname}'); window.__walkerDebug.setTime({t_val}); }}")
                     ref_page.evaluate(f"() => {{ window.setCamera({az}, {el}, {dist}); window.renderAt({t_val}); }}")
-                    a1 = np.array(wpage.evaluate(f"() => Array.from(document.getElementById('{cv_id}').getContext('2d').getImageData(0,0,640,400).data)"), dtype=np.int16)
-                    a2 = np.array(ref_page.evaluate("() => Array.from(document.querySelector('canvas').getContext('2d').getImageData(0,0,640,400).data)"), dtype=np.int16)
+                    a1 = read_canvas(wpage, f"#{cv_id}")
+                    a2 = read_canvas(ref_page, "canvas")
                     diff = int(np.max(np.abs(a1 - a2)))
                     max_px_diff = max(max_px_diff, diff)
                     assert diff == 0, f"{cv_id} pixel parity FAIL at t={t_val}, cam={cname}: max_diff={diff}"

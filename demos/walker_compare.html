@@ -25,10 +25,10 @@
 
     /* ---------- The bench: four columns, every row lined up ---------- */
     .bench {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); margin-top: 18px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(9, auto); margin-top: 18px;
       border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); overflow: hidden;
     }
-    .arm-card { display: grid; grid-row: span 6; grid-template-rows: subgrid; min-width: 0; border-left: 1px solid var(--line); }
+    .arm-card { display: grid; grid-row: span 9; grid-template-rows: subgrid; min-width: 0; border-left: 1px solid var(--line); }
     .arm-card:first-child { border-left: 0; }
     .arm-head { padding: 13px 16px 12px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 9px; }
     .arm-head h2 { font-size: 17px; letter-spacing: -.015em; line-height: 1.22; }
@@ -48,8 +48,9 @@
     .arm-caption { padding: 14px 16px 4px; font-size: 14px; color: var(--muted); }
     .arm-caption b { color: var(--fg); font-weight: 600; white-space: nowrap; }
 
-    .meters { margin: 0; padding: 4px 16px 6px; }
-    .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; padding: 11px 0 9px; border-bottom: 1px solid var(--line); }
+    /* each meter shares its row with the other three arms, so a label that wraps in one keeps all four level */
+    .meters { display: grid; grid-row: span 4; grid-template-rows: subgrid; margin: 0; padding: 4px 16px 6px; }
+    .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 10px; align-content: start; padding: 11px 0 9px; border-bottom: 1px solid var(--line); }
     .meter:last-child { border-bottom: 0; }
     .meter dt { font-size: 13.5px; color: var(--muted); }
     .meter dd { margin: 0; font-size: 18px; font-weight: 660; letter-spacing: -.015em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -65,7 +66,7 @@
     .small-stats dt { color: var(--muted); } .small-stats dd { margin: 0; font-weight: 600; }
 
     @media (max-width: 1080px) {
-      .bench { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(12, auto); }
+      .bench { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(18, auto); }
       .arm-card:nth-child(odd) { border-left: 0; }
       .arm-card:nth-child(n+3) .arm-head { border-top: 1px solid var(--line-2); }
     }
@@ -75,6 +76,7 @@
       .transport { flex-basis: 100%; order: 9; }
       .bench { grid-template-columns: 1fr; grid-template-rows: none; border-left: 0; border-right: 0; border-radius: 0; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
       .arm-card { grid-row: auto; grid-template-rows: none; border-left: 0; }
+      .meters { grid-row: auto; grid-template-rows: none; }
       .arm-card:nth-child(n+2) .arm-head { border-top: 1px solid var(--line-2); }
       .arm-head { flex-direction: row; align-items: end; }
       .stage-wrap { height: 270px; }

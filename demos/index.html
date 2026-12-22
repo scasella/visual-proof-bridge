@@ -110,7 +110,7 @@
     .band-foot p { color: var(--muted); max-width: 66ch; }
     .band-foot .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
     .sheet-thumb { display: flex; align-items: center; gap: 14px; }
-    .sheet-thumb img { width: 168px; height: auto; border-radius: var(--r); border: 1px solid var(--line-2); cursor: zoom-in; transition: transform .25s var(--ease); }
+    .sheet-thumb img { width: 168px; height: auto; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: var(--r); border: 1px solid var(--line-2); cursor: zoom-in; transition: transform .25s var(--ease); }
     .sheet-thumb img:hover { transform: scale(1.025); }
     .sheet-thumb span { font-size: 14px; color: var(--muted); max-width: 24ch; line-height: 1.4; }
     @media (max-width: 900px) { .band-foot { grid-template-columns: 1fr; } }
@@ -174,9 +174,9 @@
     /* Full-size sheet */
     dialog.lightbox { max-width: min(96vw, 1660px); max-height: 95vh; padding: 14px; border: 0; border-radius: var(--r-lg); background: var(--stage); color: var(--stage-fg); }
     dialog.lightbox::backdrop { background: rgba(6, 12, 17, .82); }
-    .lb-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; font-size: 14.5px; }
+    .lb-head { position: sticky; top: -14px; z-index: 1; margin: -14px -14px 0; padding: 12px 14px; background: var(--stage); display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14.5px; }
     .lb-head .btn { color: inherit; border-color: var(--stage-line); }
-    .lb-img { max-width: 100%; max-height: calc(95vh - 84px); height: auto; margin: 0 auto; border-radius: var(--r); }
+    .lb-img { width: 1040px; max-width: 100%; height: auto; margin: 0 auto; border-radius: var(--r); }
   </style>
 </head>
 <body>
@@ -253,7 +253,7 @@
       </div>
       <div class="band-foot">
         <div class="sheet-thumb">
-          <img id="walker-hook-img" class="zoomable-hook" src="../assets/hook_walker_comparison.png" width="1600" height="800" data-caption="Four robots, one prompt: every arm’s render, force trace and measurements (48 frames per cycle)" alt="Measurement sheet for Arms A to D, with 3D renders, balance-point and phantom-push traces, and key numbers" />
+          <img id="walker-hook-img" class="zoomable-hook" src="../assets/hook_walker_comparison.png" width="1820" height="2071" data-caption="Four robots, one prompt: every arm’s render, force trace and measurements (48 frames per cycle)" alt="Measurement sheet for Arms A to D, with 3D renders, balance-point and phantom-push traces, and key numbers" />
           <span><button type="button" class="linkish zoom-trigger" data-img="walker-hook-img">Open the full measurement sheet</button></span>
         </div>
         <div class="actions"><a href="walker_compare.html" class="btn-primary">Scrub all four in 3D</a></div>
@@ -624,7 +624,9 @@
     window.__home = { setTime(v) { playing = false; t = v; plate.draw(t); cells.forEach(c => drawCell(c, t)); }, setDivider(v) { touched = true; glide = null; setGate(v); plate.draw(t); }, setProof(v) { proofSeen = true; proofAnim++; proof = v; drawGap(); }, heads: HEADS };
 
     // ------------------------------------------------------------------ measurement sheet
-    const lb = $('lightbox');
+    const lb = $('lightbox'), sheet = () => { $('walker-hook-img').src = `../assets/hook_walker_comparison${VPB.isDark() ? '-dark' : ''}.png`; };
+    if (VPB.isDark()) sheet();
+    VPB.onTheme(sheet);
     function openLightbox(img) { $('lb-img').src = img.src; $('lb-img').alt = img.alt; $('lb-cap').textContent = img.dataset.caption || img.alt; lb.showModal(); }
     document.querySelectorAll('.zoomable-hook').forEach(img => img.addEventListener('click', () => openLightbox(img)));
     document.querySelectorAll('.zoom-trigger').forEach(b => b.addEventListener('click', () => openLightbox($(b.dataset.img))));
