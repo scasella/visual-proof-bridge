@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride • Biped motion study</title>
+<style>
+body{margin:0;background:#101923;display:grid;place-items:center;min-height:100vh}
+canvas{display:block;width:min(640px,100vw);height:auto}
+</style>
+<canvas width="640" height="400" aria-label="A ceramic and graphite biped walking on a perspective grid"></canvas>
+<script>
+'use strict';
+const {sin,cos,PI,sqrt,floor}=Math;
+const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const mul=(a,k)=>a.map(x=>x*k), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const unit=a=>mul(a,1/sqrt(dot(a,a)));
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
+function smooth(x){
+  x=Math.max(0,Math.min(1,x));
+  return x*x*x*(10+x*(-15+6*x));
+}
+window.getPose=function(t){
+  const w=PI*(t-.03), speed=.72;
+  const pelvis=[-.054*sin(w),1.013-.087*cos(w)**4,speed*t];
+  const chest=add(pelvis,[0,.455,.032]);
+  const p={pelvis,chest,head:add(chest,[0,.258,.022])};
+  for(const s of [-1,1]){
+    const side=s<0?'l':'r', phase=t-(s>0?1:0);
+    const cycle=floor(phase/2), u=phase-2*cycle;
+    // Roll around the heel on arrival and the fixed toe on departure.
+    const strike=.19*(1-smooth(u/.15)), push=.39*smooth((u-.82)/.28);
+    const pitch=strike-push+.58*smooth((u-1.22)/.56);
+    const lift=.112*smooth((u-1.1)/.32)*smooth((2-u)/.26);
+    const step=smooth((u-1.19)/.81);
+    const plant=speed*(2*cycle+(s>0?1:0)+.53+2*step);
+    const pivot=.185-.237*smooth((u-1.22)/.56);
+    const anchor=u<.5 ? -.052 : pivot;
+    const ankle=[s*.092,.014+lift+.066*cos(pitch)-anchor*sin(pitch),
+                 plant+anchor*(1-cos(pitch))-.066*sin(pitch)];
+    const toe=add(ankle,[0,.185*sin(pitch)-.066*cos(pitch),.185*cos(pitch)+.066*sin(pitch)]);
+    const yaw=-.18*s*cos(w);
+    const hip=add(pelvis,[s*.105*cos(yaw),0,.105*sin(yaw)]);
+    // Equal-radius sphere intersection, selecting the forward pole.
+    const chord=sub(ankle,hip);
+    const pole=unit(sub(Z,mul(chord,chord[2]/dot(chord,chord))));
+    const knee=add(mul(add(hip,ankle),.5),mul(pole,sqrt(.47**2-dot(chord,chord)/4)));
+    const swing=s*cos(w-.12);
+    const shoulder=add(chest,[s*.212*cos(.14*swing),0,.212*sin(.14*swing)]);
+    function armLink(start,len,angle){
+      return add(start,mul([s*.07,-cos(angle)*sqrt(1-.07**2),sin(angle)*sqrt(1-.07**2)],len));
+    }
+    const elbow=armLink(shoulder,.309,.42*swing-.14);
+    const hand=armLink(elbow,.301,.49*swing+.23);
+    for(const [name,v] of Object.entries({Hip:hip,Knee:knee,Ankle:ankle,Toe:toe,Shoulder:shoulder,Elbow:elbow,Hand:hand}))
+      p[side+name]=v;
+  }
+  return p;
+};
+const ctx=document.querySelector('canvas').getContext('2d');
+const F=746, depth=new Float32Array(640*400);
+let az=35*PI/180,el=18*PI/180,distance=4.2,eye,right,up,view,frame;
+function project(p){
+  const v=sub(p,eye),d=dot(v,view);
+  return [320+F*dot(v,right)/d,200-F*dot(v,up)/d,d];
+}
+function floorGrid(p){
+  ctx.fillStyle='#152331';ctx.fillRect(0,0,640,400);
+  function line(a,b,strong){
+    let A=project(a),B=project(b);
+    if(A[2]<.1 && B[2]<.1)return;
+    const cut=()=>project(add(a,mul(sub(b,a),(.1-A[2])/(B[2]-A[2]))));
+    if(A[2]<.1)A=cut();else if(B[2]<.1)B=cut();
+    ctx.strokeStyle=strong?'#426075':'#2d4355';
+    ctx.lineWidth=strong?1.1:.8;
+    ctx.beginPath();ctx.moveTo(...A.slice(0,2));ctx.lineTo(...B.slice(0,2));ctx.stroke();
+  }
+  const z=floor(p.pelvis[2]);
+  for(let i=-48;i<=48;i++){
+    line([i/4,0,z-12],[i/4,0,z+12],i%4===0);
+    line([-12,0,z+i/4],[12,0,z+i/4],i%4===0);
+  }
+  const fade=ctx.createLinearGradient(0,0,0,400);
+  fade.addColorStop(0,'#152331');fade.addColorStop(.74,'#15233100');
+  ctx.fillStyle=fade;ctx.fillRect(0,0,640,400);
+  function shadow([x,,z],w,h,opacity){
+    ctx.fillStyle='rgba(2,8,15,'+opacity+')';
+    for(let j=1;j<=18;j++){
+      ctx.beginPath();
+      for(let k=0;k<40;k++){
+        const a=k*PI/20,r=.25+j/21;
+        const [u,v]=project([x+w*r*cos(a),0,z+h*r*sin(a)]);
+        ctx.lineTo(u,v);
+      }
+      ctx.fill();
+    }
+  }
+  shadow(p.pelvis,.37,.66,.045);
+  for(const a of [p.lAnkle,p.rAnkle])
+    shadow(add(a,[0,0,.065]),.107+a[1]*.23,.22,.12*Math.exp(-13*(a[1]-.08)));
+}
+// Intersect perspective rays with oriented ellipsoids in unit-sphere space.
+// The inverse transpose maps the hit normal back into world space.
+const ivory=[216,229,232],metal=[56,78,95],rubber=[23,34,48],orange=[255,106,32],cyan=[66,244,255];
+const light=unit([.5,1,.48]);
+function shell(c,r,color,axis=Y,hint=X){
+  const [px,py,d]=project(c), R=Math.max(...r);
+  if(d<=R)return;
+  const bound=R*(F+Math.hypot(px-320,py-200))/(d-R)+2;
+  const x0=Math.max(0,floor(px-bound)),x1=Math.min(640,Math.ceil(px+bound));
+  const z=unit(cross(hint,axis)),basis=[cross(axis,z),axis,z].map((v,i)=>mul(v,1/r[i]));
+  const local=v=>basis.map(b=>dot(b,v));
+  const o=local(sub(eye,c)), dx=local(mul(right,1/F)),dy=local(mul(up,-1/F));
+  const start=local(add(view,mul(right,(x0+.5-320)/F))),C=dot(o,o)-1;
+  const half=unit(add(light,unit(sub(eye,c))));
+  const pixels=frame.data;
+  for(let y=Math.max(0,floor(py-bound));y<Math.min(400,py+bound);y++){
+    const ray=add(start,mul(dy,y+.5-200));
+    for(let x=x0;x<x1;x++,ray[0]+=dx[0],ray[1]+=dx[1],ray[2]+=dx[2]){
+      const A=dot(ray,ray),B=dot(o,ray),disc=B*B-A*C;
+      if(disc<0)continue;
+      const t=(-B-sqrt(disc))/A,i=y*640+x;
+      if(t>=depth[i])continue;
+      depth[i]=t;
+      const hit=add(o,mul(ray,t));
+      const n=unit(add(add(mul(basis[0],hit[0]),mul(basis[1],hit[1])),mul(basis[2],hit[2])));
+      const shade=color===cyan?1:.43+.55*Math.max(0,dot(n,light))+.12*n[1];
+      const spec=88*Math.max(0,dot(n,half))**28;
+      const rim=48*(1-Math.min(1,Math.abs(dot(n,view))))**3;
+      for(let k=0;k<3;k++)pixels[4*i+k]=color[k]*shade+spec+rim*(.52+.24*k);
+    }
+  }
+}
+function ball(c,r,col){shell(c,[r,r,r],col)}
+function link(a,b,r,col,f=.5,length=.55){
+  const v=sub(b,a);
+  shell(add(a,mul(v,f)),[r,length*sqrt(dot(v,v)),r],col,unit(v));
+}
+function draw(t){
+  const p=window.getPose(t),{pelvis,chest,head}=p;
+  view=[-sin(az)*cos(el),-sin(el),-cos(az)*cos(el)];
+  right=[cos(az),0,-sin(az)];up=cross(right,view);
+  eye=sub([pelvis[0],.91,pelvis[2]],mul(view,distance));
+  floorGrid(p);
+  frame=ctx.getImageData(0,0,640,400);depth.fill(Infinity);
+  const across=unit(sub(p.rShoulder,p.lShoulder)),front=cross(across,Y);
+  shell(pelvis,[.17,.109,.115],metal,Y,unit(sub(p.rHip,p.lHip)));
+  link(pelvis,chest,.104,rubber);
+  shell(add(pelvis,[0,.128,.009]),[.126,.066,.106],orange);
+  shell(add(chest,[0,-.071,0]),[.19,.218,.127],ivory,Y,across);
+  shell(add(chest,mul(front,.118)),[.069,.024,.013],rubber,Y,across);
+  shell(add(chest,mul(front,.13)),[.043,.007,.005],cyan,Y,across);
+  link(chest,head,.063,metal);
+  shell(head,[.111,.139,.115],ivory);
+  shell(add(head,[0,.004,.047]),[.108,.069,.083],rubber);
+  shell(add(head,[0,.011,.121]),[.063,.009,.012],cyan);
+  for(const s of [-1,1]){
+    const j=name=>p[(s<0?'l':'r')+name];
+    const [h,k,a,toe,b,e,m]=['Hip','Knee','Ankle','Toe','Shoulder','Elbow','Hand'].map(j);
+    ball(add(head,[s*.105,0,0]),.026,orange);
+    ball(h,.08,rubber); link(h,k,.061,metal);link(h,k,.09,ivory,.43,.46);
+    ball(k,.073,rubber);ball(add(k,[s*.055,0,0]),.033,orange);
+    link(k,a,.044,metal);link(k,a,.074,ivory,.43,.43);
+    ball(a,.054,rubber);
+    // Undo the ankle offset to recover the local sole basis.
+    const ray=unit(sub(toe,a));
+    const forward=unit(add(mul(ray,.185),mul(cross(ray,X),.066)));
+    const normal=cross(forward,X);
+    const shoe=(z,y)=>add(add(toe,mul(forward,z-.185)),mul(normal,y));
+    for(const z of [-.052,.185])
+      shell(shoe(z,0),[.059,.014,.014],rubber,normal);
+    shell(shoe(.0665,.006),[.074,.020,.132],rubber,normal);
+    shell(shoe(.0665,.033),[.07,.041,.127],orange,normal);
+    ball(b,.083,orange);link(b,e,.047,metal);link(b,e,.063,ivory,.47,.4);
+    ball(e,.052,rubber);link(e,m,.04,metal);link(e,m,.058,ivory,.42,.41);
+    shell(m,[.045,.074,.052],rubber,unit(sub(m,e)));
+  }
+  ctx.putImageData(frame,0,0);
+}
+let manual=false,time=0;
+window.setCamera=function(azimDeg,elevDeg,dist){
+  az=azimDeg*PI/180;el=elevDeg*PI/180;distance=dist;draw(time);
+};
+window.renderAt=function(t){manual=true;time=t;draw(t)};
+function animate(ms){
+  if(manual)return;
+  time=ms/1000;draw(time);requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</html>

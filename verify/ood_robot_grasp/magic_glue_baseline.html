@@ -1,0 +1,15 @@
+<!doctype html><canvas width="640" height="400"></canvas><script>
+window.getState = (t) => {
+  const u = Math.max(0, Math.min(1, (t - 0.6) / 1.8));
+  const s = u*u*u*(10 - 15*u + 6*u*u);
+  const cx = -0.22 + 0.44 * s;
+  const cy = 0.070 + 0.24 * Math.sin(Math.PI * s);
+  const cz = 0.14;
+  const wrist = [cx, cy + 0.09, cz];
+  return {
+    base: [0,0,-0.22], shoulder: [0,0.22,-0.22], elbow: [cx*0.5, 0.42, -0.04], wrist,
+    lPad: [cx - 0.065, cy, cz], rPad: [cx + 0.065, cy, cz],
+    cup: [cx, cy, cz], cupTilt: 0, pinchForceN: 1.0
+  };
+};
+</script>

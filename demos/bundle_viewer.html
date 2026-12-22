@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Proof Bundle Viewer (witness_bundle/v1) — Visual Proof Bridge</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --fg: #0f172a; --surface: #ffffff; --surface-2: #f1f5f9;
+      --line: #d5dde7; --muted: #475569;
+      --accent: #1d4ed8; --accent-ink: #1d4ed8; --accent-fg: #ffffff;
+      --ok: #047857; --ok-bg: #dcfce7; --ok-ink: #065f46;
+      --warn: #b45309; --warn-bg: #fef3c7; --warn-ink: #92400e;
+      --bad: #b91c1c; --bad-bg: #fee2e2; --bad-ink: #991b1b;
+      --c1: #0369a1; --c2: #6d28d9; --teal: #0f766e;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.04);
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b111b; --fg: #f1f5f9; --surface: #121a28; --surface-2: #1a2436;
+        --line: #2b394e; --muted: #94a3b8;
+        --accent: #2563eb; --accent-ink: #60a5fa; --accent-fg: #ffffff;
+        --ok: #34d399; --ok-bg: rgba(16, 185, 129, 0.18); --ok-ink: #6ee7b7;
+        --warn: #fbbf24; --warn-bg: rgba(245, 158, 11, 0.18); --warn-ink: #fde68a;
+        --bad: #f87171; --bad-bg: rgba(239, 68, 68, 0.20); --bad-ink: #fecaca;
+        --c1: #38bdf8; --c2: #c4b5fd; --teal: #2dd4bf;
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.35); color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0b111b; --fg: #f1f5f9; --surface: #121a28; --surface-2: #1a2436;
+      --line: #2b394e; --muted: #94a3b8;
+      --accent: #2563eb; --accent-ink: #60a5fa; --accent-fg: #ffffff;
+      --ok: #34d399; --ok-bg: rgba(16, 185, 129, 0.18); --ok-ink: #6ee7b7;
+      --warn: #fbbf24; --warn-bg: rgba(245, 158, 11, 0.18); --warn-ink: #fde68a;
+      --bad: #f87171; --bad-bg: rgba(239, 68, 68, 0.20); --bad-ink: #fecaca;
+      --c1: #38bdf8; --c2: #c4b5fd; --teal: #2dd4bf;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35); color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px; line-height: 1.48; -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .subcard { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+    header { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .title-group { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .back-link {
+      font-size: 12.5px; font-weight: 600; color: var(--fg); text-decoration: none;
+      padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2);
+    }
+    .back-link:hover { border-color: var(--accent-ink); }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.015em; }
+    .subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+    .seal-bar {
+      width: 100%; padding-top: 8px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .seal-inline { display: inline-flex; align-items: center; gap: 7px; color: var(--fg); font-weight: 600; }
+    .seal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+    .btn {
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--fg); font-size: 12.5px; font-weight: 600; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { border-color: var(--accent-ink); }
+    .btn-primary, .btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+    /* Dropzone & Sample Picker */
+    .loader-bar {
+      padding: 12px 15px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border: 1.5px dashed var(--line); transition: border-color 0.15s, background 0.15s;
+    }
+    .loader-bar.drag-over { border-color: var(--accent-ink); background: var(--surface-2); }
+    .sample-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .lbl-sm { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .alert-box {
+      display: none; width: 100%; padding: 9px 12px; border-radius: 8px;
+      background: var(--bad-bg); color: var(--bad-ink); font-size: 12.5px; font-weight: 600;
+    }
+    .alert-box.show { display: block; }
+
+    /* Takeaway Banner */
+    .banner {
+      padding: 12px 15px; border-left: 4px solid var(--ok);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .banner-main { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; flex: 1; min-width: 240px; }
+    .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
+    @media (max-width: 1040px) { .workspace { grid-template-columns: 1fr; } }
+    .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .panel-head {
+      padding: 9px 13px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .panel-title { font-size: 13.5px; font-weight: 700; }
+    .panel-hint { font-size: 12px; color: var(--muted); }
+    .cam-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .cam-btn { padding: 4px 9px; font-size: 12px; }
+    .canvas-3d-box { width: 100%; height: 370px; position: relative; }
+    .canvas-2d-box { width: 100%; height: 230px; position: relative; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .views-2d { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .views-2d { grid-template-columns: 1fr; } }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 13px;
+      border-top: 1px solid var(--line); font-size: 12px; color: var(--fg);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+    .pad { padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .srow { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+    .sval { color: var(--accent-ink); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi { padding: 9px 10px; }
+    .k-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .k-val { font-size: 15.5px; font-weight: 700; margin-top: 2px; }
+    .k-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pin-list { display: flex; flex-direction: column; gap: 6px; }
+    .pin-btn {
+      width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--fg);
+      cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px;
+    }
+    .pin-btn:hover, .pin-btn.active { border-color: var(--accent-ink); }
+    .pin-btn.active { background: var(--surface); box-shadow: 0 0 0 1px var(--accent-ink) inset; }
+    .kind-tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+    .pb-item { padding: 7px 10px; font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
+    .checks-row { display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: 12.5px; }
+    .checks-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    textarea {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--fg); font-size: 12px; resize: none; line-height: 1.4;
+    }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 820px) { .meta-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { body { padding: 10px; } .canvas-3d-box { height: 300px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header class="card">
+      <div class="title-group">
+        <a href="index.html" class="back-link">← Playground</a>
+        <div>
+          <h1 id="hdr-title">Universal Proof Bundle Viewer</h1>
+          <p id="hdr-sub" class="subtitle">Drop any verified <span class="mono">witness_bundle/v1</span> JSON to inspect bounds, pins, phase boundaries, and off-slice blind spots.</p>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <a href="witness_rig.html" class="btn">DeltaNet + Qwen3.5 Rig →</a>
+        <button id="btn-theme" type="button" class="btn" aria-label="Toggle light or dark theme">Toggle Theme</button>
+      </div>
+      <div class="seal-bar">
+        <span class="seal-inline"><span class="seal-dot"></span><span id="seal-text">Math Verified (0 errors)</span></span>
+        <span id="slice-text" class="mono">Displayed slice: —</span>
+      </div>
+    </header>
+
+    <!-- Dropzone & Built-in Samples -->
+    <section id="dropzone" class="card loader-bar" aria-label="Load or drop a witness_bundle/v1 JSON file">
+      <div class="sample-group">
+        <span class="lbl-sm">Sample Bundles:</span>
+        <button type="button" class="btn sample-btn active" data-sample="stale_momentum">Stale Momentum (α, β)</button>
+        <button type="button" class="btn sample-btn" data-sample="teff_gate">T_eff Sketch Gate (t, η)</button>
+        <button type="button" id="btn-download-tpl" class="btn">Download JSON Template</button>
+      </div>
+      <div class="sample-group">
+        <span class="panel-hint">Drag &amp; drop any <span class="mono">witness_bundle/v1</span> JSON here, or:</span>
+        <label class="btn btn-primary" style="cursor:pointer;">
+          Upload Bundle JSON
+          <input id="bundle-file" type="file" accept=".json,application/json" style="display:none;" />
+        </label>
+      </div>
+      <div id="bundle-alert" class="alert-box" role="alert"></div>
+    </section>
+
+    <!-- Dynamic Plain-English Takeaway Banner -->
+    <section id="takeaway-banner" class="card banner" aria-live="polite">
+      <div class="banner-main">
+        <span id="verdict-pill" class="pill" style="background:var(--ok-bg); color:var(--ok-ink);">Certified Bound Holds</span>
+        <span id="takeaway-text">Loading bundle…</span>
+      </div>
+      <span id="takeaway-note" class="mono panel-hint"></span>
+    </section>
+
+    <!-- Main Workspace -->
+    <section class="workspace">
+      <div class="stack">
+        <!-- 3D Manifold / Witness Box -->
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <span id="title-3d" class="panel-title">3D Verified Manifold</span>
+              <span class="panel-hint" style="margin-left:6px;">Drag to orbit · Click to probe</span>
+            </div>
+            <div class="cam-row">
+              <button type="button" class="btn cam-btn active" data-cam="iso">Iso</button>
+              <button type="button" class="btn cam-btn" data-cam="top">Top</button>
+              <button type="button" class="btn cam-btn" data-cam="side">Side</button>
+            </div>
+          </div>
+          <div class="canvas-3d-box"><canvas id="cv-3d" aria-label="Interactive 3D proof surface and witness pins"></canvas></div>
+          <div class="legend">
+            <span class="leg-item"><span class="sw" style="background:var(--ok);"></span>Exact / Better</span>
+            <span class="leg-item"><span class="sw" style="background:var(--bad);"></span>Worse / Unstable</span>
+            <span class="leg-item"><span class="sw" style="background:var(--c1);"></span>Certified Bound</span>
+            <span class="leg-item"><span class="sw" style="background:var(--warn);"></span>Baseline</span>
+            <span class="leg-item"><span class="sw" style="background:var(--c2); border-radius:50%;"></span>Pinned Witness</span>
+          </div>
+        </div>
+
+        <!-- Paired Zero-Occlusion 2D Views -->
+        <div class="views-2d">
+          <div class="card">
+            <div class="panel-head">
+              <span id="title-slice" class="panel-title">2D Cross-Section</span>
+              <span class="panel-hint">Click or drag along axis 1</span>
+            </div>
+            <div class="canvas-2d-box"><canvas id="cv-slice" aria-label="2D cross section of exact value and certified bound"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="panel-head">
+              <span id="title-map" class="panel-title">2D Top-Down Regime Map</span>
+              <span class="panel-hint">Click pin or map</span>
+            </div>
+            <div class="canvas-2d-box"><canvas id="cv-map" aria-label="2D orthographic heatmap with pinned witnesses"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Off-Slice CEGAR & Thin-Air Gap -->
+        <div class="meta-grid">
+          <div class="card pad">
+            <div class="srow"><span>Hidden Assumptions (Off-Slice / CEGAR)</span><span id="cegar-count" class="kind-tag mono">0 axes</span></div>
+            <div id="cegar-axes" class="mono" style="font-size:12px; color:var(--accent-ink);"></div>
+            <p id="cegar-summary" style="margin:0; font-size:13px; color:var(--muted);"></p>
+          </div>
+          <div class="card pad">
+            <div class="srow"><span>What This Doesn’t Model (Thin-Air Gap)</span><span class="kind-tag">Honest scope</span></div>
+            <p id="thin-air-text" style="margin:0; font-size:13px; color:var(--fg);"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Controls, KPIs, Pins, Phase Boundaries & Prompt Export -->
+      <div class="stack">
+        <div class="card pad">
+          <div class="srow"><span>Probe Coordinates</span><span id="grid-badge" class="kind-tag mono">grid</span></div>
+          <div>
+            <div class="srow"><span id="lbl-ax0">Axis 1</span><span id="val-ax0" class="mono sval">0.000</span></div>
+            <input id="sl-ax0" type="range" min="0" max="1" step="0.005" value="0.3" aria-label="Axis 1 slider" />
+          </div>
+          <div>
+            <div class="srow"><span id="lbl-ax1">Axis 2</span><span id="val-ax1" class="mono sval">0.000</span></div>
+            <input id="sl-ax1" type="range" min="0" max="1" step="0.005" value="0.3" aria-label="Axis 2 slider" />
+          </div>
+          <div class="checks-row">
+            <label><input type="checkbox" id="tog-exact" checked /> Exact</label>
+            <label><input type="checkbox" id="tog-bound" checked /> Bound</label>
+            <label><input type="checkbox" id="tog-base" checked /> Baseline</label>
+            <label><input type="checkbox" id="tog-pins" checked /> Pins</label>
+          </div>
+          <div class="kpis">
+            <div class="subcard kpi">
+              <div id="k-exact-lbl" class="k-lbl">Exact Value</div>
+              <div id="k-exact-val" class="mono k-val">—</div>
+              <div id="k-exact-sub" class="k-sub">At active probe</div>
+            </div>
+            <div class="subcard kpi">
+              <div id="k-bound-lbl" class="k-lbl">Certified Bound</div>
+              <div id="k-bound-val" class="mono k-val" style="color:var(--c1);">—</div>
+              <div id="k-bound-sub" class="k-sub">Gap: —</div>
+            </div>
+            <div class="subcard kpi">
+              <div id="k-base-lbl" class="k-lbl">Baseline / Cutoff</div>
+              <div id="k-base-val" class="mono k-val">—</div>
+              <div id="k-base-sub" class="k-sub">Reference</div>
+            </div>
+            <div class="subcard kpi">
+              <div class="k-lbl">Bound Status</div>
+              <div id="k-status-val" class="mono k-val" style="color:var(--ok);">Verified ✓</div>
+              <div id="k-status-sub" class="k-sub">0 violations</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <div class="srow"><span>Pinned Witnesses (Dual Pinning)</span><span id="pin-count" class="kind-tag mono">0</span></div>
+          <div id="pin-list" class="pin-list"></div>
+        </div>
+
+        <div class="card pad">
+          <div class="srow"><span>Phase Boundaries &amp; Singularities</span><span id="pb-count" class="kind-tag mono">0</span></div>
+          <div id="pb-list" class="pin-list"></div>
+        </div>
+
+        <div class="card pad">
+          <div class="srow"><span>Copy Prompt for AI</span><span class="panel-hint">Works with any reasoning model</span></div>
+          <textarea id="fb-text" rows="5" readonly class="mono" aria-label="Generated follow-up prompt for any reasoning model"></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="panel-hint">Copies locally — paste into any model</span>
+            <button id="btn-copy" type="button" class="btn btn-primary">Copy Prompt</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script id="sample-stale-momentum" type="application/json">{"axes":[{"domain":[0,1.5],"name":"alpha","symbol":"\u03b1"},{"domain":[0,0.99],"name":"beta","symbol":"\u03b2"}],"cegar_off_slice":{"hidden_axes":["curvature_schedule_alpha_t","joint_alpha_tau_schedule","delay_schedule_tau_t"],"summary":"Curvature schedule alpha_t at beta=1/4 and tau=1. Period two is stable for all stable pairs. Repeating (1/20,7/10,7/10,7/10) gives per-step radius 1.01164386526956. Joint (alpha_t,tau_t) schedule at beta=1/4. Repeating ((3/2,0),(7/10,1)) gives per-step radius 1.15522095319792. Delay schedule tau_t at alpha=3/5 and beta=0. Repeating (1,2,2,0) gives per-step radius 1.00985340654897."},"integrity_seal":{"bound_violations":0,"checks_passed":124303,"tolerance":1e-12,"verified":true},"phase_boundaries":[{"formula":"alpha + beta = 1","id":"stability","label":"Unit spectral radius"},{"formula":"alpha = (1-beta)^2/4","id":"critical","label":"Double root"},{"formula":"alpha = 1/4","id":"baseline","label":"Baseline cusp"},{"formula":"beta = (1-4*alpha + sqrt(1-4*alpha))/2, 0 < alpha < 1/4","id":"tie","label":"Positive momentum ties stale GD"},{"formula":"beta = 0","id":"zero","label":"Zero momentum"}],"pinned_witnesses":[{"coords":{"alpha":0.75,"beta":0.25},"id":"cliff","kind":"extremal","label":"Marginal stability","metrics":{"B_disc":1.4056247497997998,"B_quad":1.0,"anchor_bound":1.4056247497997998,"bound":1.0,"disc_residual":0.4056247497997998,"exact":1.0,"lower_bound":1.0,"quad_residual":0.0,"rho0":0.8660254037844386,"rho_minus_rho0":0.1339745962155614,"value":1.0}},{"coords":{"alpha":0.09,"beta":0.3},"id":"win","kind":"operating_point","label":"Stable momentum gain","metrics":{"B_disc":0.8302775637731995,"B_quad":0.926672361630754,"anchor_bound":0.8302775637731995,"bound":0.926672361630754,"disc_residual":0.0,"exact":0.8302775637731995,"lower_bound":0.65,"quad_residual":0.09639479785755445,"rho0":0.9,"rho_minus_rho0":-0.06972243622680052,"value":0.8302775637731995}},{"coords":{"alpha":0.09,"beta":0.4},"id":"cusp","kind":"singularity","label":"Unique optimal momentum at alpha = 0.09","metrics":{"B_disc":0.7,"B_quad":0.7,"anchor_bound":0.7,"bound":0.7,"disc_residual":0.0,"exact":0.7,"lower_bound":0.7,"quad_residual":0.0,"rho0":0.9,"rho_minus_rho0":-0.20000000000000007,"value":0.7}},{"coords":{"alpha":0.35,"beta":0.4},"id":"loss","kind":"counterexample","label":"Stable momentum slowdown","metrics":{"B_disc":1.2099019513592784,"B_quad":0.8660254037844386,"anchor_bound":1.2099019513592784,"bound":0.8660254037844386,"disc_residual":0.34387654757483976,"exact":0.8660254037844386,"lower_bound":0.8660254037844386,"quad_residual":0.0,"rho0":0.5916079783099616,"rho_minus_rho0":0.274417425474477,"value":0.8660254037844386}}],"schema_version":"witness_bundle/v1","theorem":{"id":"stale_heavy_ball_unit_delay","slice_disclosure":"Constant scalar alpha in (0,1.5], beta in [0,0.99], unit delay, exact noiseless dynamics. Zero is an excluded alpha limit. The rate is the worst asymptotic state factor.","title":"Frozen spectral radius of one-step stale heavy-ball momentum","topology":"scalar_manifold_2d"},"thin_air_gap":"Frozen rates do not certify arbitrary schedules, noisy gradients, finite precision, nonquadratic losses or finite-time transients.","surface_grid":{"x_vals":[0.01,0.072083,0.134167,0.19625,0.258333,0.320417,0.3825,0.444583,0.506667,0.56875,0.630833,0.692917,0.755,0.817083,0.879167,0.94125,1.003333,1.065417,1.1275,1.189583,1.251667,1.31375,1.375833,1.437917,1.5],"y_vals":[0.0,0.04125,0.0825,0.12375,0.165,0.20625,0.2475,0.28875,0.33,0.37125,0.4125,0.45375,0.495,0.53625,0.5775,0.61875,0.66,0.70125,0.7425,0.78375,0.825,0.86625,0.9075,0.94875,0.99],"exact":[[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989339,0.908515,0.741877,0.738511,0.79554,0.843896,0.886262,0.924199,0.958708,0.990467,1.019967,1.047569,1.07355,1.09813,1.121482,1.143749,1.165048,1.185479,1.205124,1.224054,1.242332,1.26001,1.277135,1.293749,1.309888],[0.988842,0.902626,0.686659,0.756183,0.812231,0.859881,0.901702,0.939203,0.973351,1.004805,1.03404,1.06141,1.087187,1.111583,1.13477,1.156886,1.178048,1.198352,1.217879,1.236701,1.254877,1.27246,1.289497,1.306027,1.322087],[0.988296,0.895765,0.706096,0.774038,0.829067,0.875984,0.917244,0.954295,0.988071,1.01921,1.048173,1.075307,1.100873,1.125081,1.148099,1.170061,1.191082,1.211257,1.230665,1.249376,1.267449,1.284936,1.301881,1.318327,1.334306],[0.987693,0.887618,0.725722,0.792037,0.846019,0.892184,0.932868,0.969459,1.002853,1.03367,1.062357,1.089248,1.1146,1.138617,1.161462,1.183268,1.204146,1.224189,1.243475,1.262073,1.280042,1.29743,1.314284,1.330643,1.346541],[0.987024,0.877681,0.745483,0.810145,0.863061,0.90846,0.948558,0.984679,1.017686,1.048176,1.076581,1.103225,1.12836,1.152182,1.174852,1.196498,1.217231,1.237141,1.256304,1.274788,1.29265,1.309939,1.3267,1.342971,1.358787],[0.986276,0.865077,0.765326,0.828328,0.880168,0.924792,0.964296,0.999941,1.032556,1.062714,1.090833,1.117229,1.142143,1.165768,1.188261,1.209746,1.230332,1.250107,1.269146,1.287514,1.305269,1.322457,1.339124,1.355307,1.371039],[0.985434,0.848008,0.785206,0.846554,0.897315,0.941161,0.980066,1.015233,1.047452,1.077275,1.105107,1.13125,1.155942,1.179369,1.201682,1.223006,1.243443,1.263082,1.281995,1.300247,1.317893,1.334981,1.351553,1.367647,1.383295],[0.98448,0.821438,0.805081,0.864794,0.91448,0.957548,0.995855,1.03054,1.062362,1.091849,1.119391,1.145282,1.16975,1.192976,1.21511,1.23627,1.256558,1.27606,1.294847,1.312982,1.330519,1.347505,1.363982,1.379986,1.39555],[0.983388,0.750435,0.824915,0.883022,0.931645,0.973938,1.011647,1.045852,1.077276,1.106426,1.133678,1.159315,1.183558,1.206585,1.228538,1.249534,1.269672,1.289037,1.307697,1.325714,1.343142,1.360025,1.376406,1.392321,1.4078],[0.982125,0.772962,0.844676,0.901215,0.94879,0.990316,1.027431,1.061157,1.092184,1.120998,1.14796,1.173343,1.197362,1.220188,1.24196,1.262792,1.28278,1.302007,1.32054,1.338439,1.355757,1.372538,1.388823,1.404648,1.420042],[0.980646,0.795258,0.864337,0.919353,0.965898,1.006668,1.043194,1.076445,1.107078,1.135557,1.162229,1.187359,1.211154,1.233779,1.25537,1.276038,1.295877,1.314966,1.333372,1.351153,1.368361,1.38504,1.401229,1.416963,1.432272],[0.978888,0.817297,0.883877,0.937417,0.982956,1.022981,1.058926,1.091707,1.121948,1.150094,1.176479,1.201357,1.224929,1.247354,1.268765,1.289269,1.308958,1.32791,1.346188,1.363852,1.380951,1.397527,1.41362,1.429264,1.444488],[0.976759,0.839062,0.903277,0.955393,0.999951,1.039245,1.074618,1.106935,1.136788,1.164604,1.190704,1.215331,1.238681,1.260907,1.282139,1.30248,1.32202,1.340834,1.358986,1.376533,1.393522,1.409996,1.425994,1.441547,1.456687],[0.974117,0.86054,0.922521,0.973267,1.016871,1.05545,1.090261,1.122119,1.15159,1.17908,1.204896,1.229276,1.252405,1.274434,1.295487,1.315666,1.335058,1.353736,1.371762,1.389191,1.406072,1.422444,1.438346,1.45381,1.468865],[0.970733,0.881723,0.941599,0.991028,1.033706,1.071588,1.105847,1.137255,1.166348,1.193516,1.219053,1.243186,1.266097,1.28793,1.308806,1.328824,1.348068,1.366611,1.384511,1.401825,1.418597,1.434868,1.450675,1.46605,1.481021],[0.966199,0.902608,0.960501,1.008667,1.050448,1.08765,1.121369,1.152335,1.181057,1.207907,1.233167,1.257058,1.279752,1.301391,1.322092,1.34195,1.361048,1.379456,1.397232,1.41443,1.431094,1.447265,1.462978,1.478264,1.493151],[0.959679,0.923194,0.979219,1.026176,1.067091,1.10363,1.136822,1.167354,1.195711,1.222248,1.247236,1.270887,1.293367,1.314814,1.335341,1.355042,1.373995,1.392269,1.409922,1.427005,1.443562,1.459633,1.475251,1.490449,1.505253],[0.948959,0.943483,0.99775,1.04355,1.083627,1.119523,1.1522,1.182308,1.210306,1.236536,1.261255,1.284669,1.306938,1.328196,1.348551,1.368095,1.386904,1.405046,1.422577,1.439546,1.455997,1.471969,1.487495,1.502605,1.517326],[0.920675,0.963478,1.01609,1.060783,1.100052,1.135324,1.167499,1.197191,1.224838,1.250765,1.275221,1.298401,1.320462,1.341533,1.361718,1.381107,1.399775,1.417786,1.435195,1.452052,1.468398,1.484271,1.499705,1.514728,1.529367],[0.92016,0.983184,1.034237,1.077872,1.116362,1.151028,1.182714,1.212,1.239303,1.264933,1.28913,1.31208,1.333937,1.354822,1.37484,1.394076,1.412603,1.430485,1.447775,1.46452,1.480762,1.496538,1.51188,1.526817,1.541375],[0.942023,1.002606,1.052189,1.094815,1.132554,1.166632,1.197842,1.226733,1.253699,1.279038,1.302979,1.325704,1.347358,1.368062,1.387915,1.407,1.425388,1.443142,1.460313,1.476948,1.493087,1.508767,1.524018,1.53887,1.553348],[0.963414,1.021751,1.069949,1.111609,1.148624,1.182134,1.212881,1.241385,1.268022,1.293076,1.316767,1.33927,1.360725,1.38125,1.40094,1.419876,1.438128,1.455755,1.472809,1.489335,1.505373,1.520956,1.536118,1.550886,1.565284],[0.984362,1.040624,1.087515,1.128253,1.164572,1.197531,1.227828,1.255955,1.28227,1.307044,1.33049,1.352775,1.374036,1.394384,1.413913,1.432702,1.450819,1.468322,1.48526,1.501679,1.517616,1.533105,1.548178,1.562863,1.577182],[1.00489,1.059235,1.104891,1.144747,1.180396,1.212822,1.242682,1.270441,1.296441,1.320942,1.344148,1.366219,1.387287,1.407462,1.426833,1.445478,1.463462,1.480842,1.497666,1.513978,1.529816,1.545212,1.560198,1.574799,1.58904]],"bound":[[0.989898,0.921802,0.840342,0.73184,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.255767,1.357071,1.435411,1.501664,1.560134,1.613052,1.661753,1.707107],[0.989454,0.917761,0.829871,0.738511,0.79554,0.843896,0.886262,0.924199,0.958708,0.990467,1.019967,1.047569,1.07355,1.09813,1.121482,1.143749,1.211147,1.326599,1.410792,1.480451,1.541218,1.595819,1.64582,1.692219,1.735697],[0.988968,0.913229,0.817447,0.756183,0.812231,0.859881,0.901702,0.939203,0.973351,1.004805,1.03404,1.06141,1.087187,1.111583,1.13477,1.156886,1.292973,1.3846,1.458258,1.521616,1.578072,1.629484,1.677003,1.721399,1.763217],[0.988435,0.908098,0.802263,0.774038,0.829067,0.875984,0.917244,0.954295,0.988071,1.01921,1.048173,1.075307,1.100873,1.125081,1.148099,1.254951,1.356487,1.434933,1.501248,1.559762,1.612713,1.661438,1.706812,1.749444,1.789778],[0.987847,0.902224,0.782848,0.792037,0.846019,0.892184,0.932868,0.969459,1.002853,1.03367,1.062357,1.089248,1.1146,1.138617,1.210159,1.32596,1.410284,1.480018,1.540833,1.595469,1.645497,1.691918,1.735413,1.776477,1.815475],[0.987195,0.895404,0.755908,0.810145,0.863061,0.90846,0.948558,0.984679,1.017686,1.048176,1.076581,1.103225,1.12836,1.152751,1.292262,1.384057,1.457802,1.521217,1.577711,1.629153,1.676696,1.72111,1.762944,1.8026,1.840387],[0.986468,0.887343,0.765326,0.828328,0.880168,0.924792,0.964296,0.999941,1.032556,1.062714,1.090833,1.117229,1.142143,1.254132,1.355903,1.434454,1.500832,1.55939,1.612372,1.661123,1.706518,1.749166,1.789514,1.827899,1.864581],[0.985651,0.877583,0.785206,0.846554,0.897315,0.941161,0.980066,1.015233,1.047452,1.077275,1.105107,1.13125,1.209165,1.32532,1.409777,1.479583,1.540447,1.595119,1.645174,1.691616,1.735131,1.776209,1.81522,1.852448,1.888116],[0.984726,0.865355,0.805081,0.864794,0.91448,0.957548,0.995855,1.03054,1.062362,1.091849,1.119391,1.151384,1.291548,1.383514,1.457348,1.520817,1.57735,1.628822,1.676387,1.720821,1.762671,1.80234,1.840139,1.876309,1.911043],[0.983671,0.849175,0.824915,0.883022,0.931645,0.973938,1.011647,1.045852,1.077276,1.106426,1.133678,1.253312,1.355317,1.433974,1.500417,1.559017,1.612032,1.660808,1.706222,1.748888,1.789251,1.827647,1.86434,1.899537,1.933408],[0.982455,0.825439,0.844676,0.901215,0.94879,0.990316,1.027431,1.061157,1.092184,1.120998,1.208166,1.32468,1.409268,1.479148,1.540062,1.594769,1.644851,1.691315,1.734847,1.77594,1.814964,1.852203,1.887881,1.922181,1.955249],[0.981035,0.795258,0.864337,0.919353,0.965898,1.006668,1.043194,1.076445,1.107078,1.15,1.290832,1.382971,1.456892,1.520416,1.57699,1.62849,1.676079,1.720532,1.762398,1.80208,1.839891,1.876071,1.910814,1.944281,1.976601],[0.979354,0.817297,0.883877,0.937417,0.982956,1.022981,1.058926,1.091707,1.121948,1.252488,1.354729,1.433494,1.5,1.558644,1.611692,1.660492,1.705927,1.74861,1.788987,1.827395,1.864099,1.899305,1.933184,1.965876,1.997497],[0.977328,0.839062,0.903277,0.955393,0.999951,1.039245,1.074618,1.106935,1.207164,1.324037,1.408758,1.478714,1.539676,1.594418,1.644529,1.691014,1.734563,1.775672,1.814709,1.851958,1.887647,1.921954,1.95503,1.986999,2.017964],[0.974832,0.86054,0.922521,0.973267,1.016871,1.05545,1.090261,1.148603,1.290115,1.382426,1.456435,1.520016,1.576628,1.628158,1.675771,1.720243,1.762124,1.801821,1.839643,1.875833,1.910586,1.94406,1.976388,2.007679,2.038027],[0.971665,0.881723,0.941599,0.991028,1.033706,1.071588,1.105847,1.25166,1.354143,1.433013,1.499583,1.558271,1.611351,1.660176,1.705632,1.748331,1.788722,1.827144,1.863858,1.899073,1.932961,1.96566,1.997288,2.027943,2.05771],[0.967477,0.902608,0.960501,1.008667,1.050448,1.08765,1.206155,1.323393,1.408249,1.478278,1.539289,1.594068,1.644205,1.690712,1.73428,1.775403,1.814453,1.851714,1.887412,1.921728,1.954813,1.986788,2.017759,2.047815,2.077033],[0.961588,0.923194,0.979219,1.026176,1.067091,1.147197,1.289396,1.381881,1.455979,1.519615,1.576266,1.627827,1.675463,1.719953,1.761851,1.801561,1.839394,1.875595,1.910357,1.943839,1.976175,2.007472,2.037826,2.067318,2.096016],[0.952346,0.943483,0.99775,1.04355,1.083627,1.250833,1.353553,1.432531,1.499166,1.557898,1.61101,1.659861,1.705337,1.748053,1.788459,1.826892,1.863616,1.898842,1.932738,1.965444,1.997079,2.02774,2.057513,2.08647,2.114675],[0.932997,0.963478,1.01609,1.060783,1.205141,1.322749,1.407738,1.477842,1.538904,1.593717,1.643881,1.690411,1.733996,1.775134,1.814197,1.851469,1.887177,1.921503,1.954594,1.986576,2.017554,2.047616,2.076839,2.10529,2.133027],[0.92016,0.983184,1.034237,1.145774,1.288675,1.381336,1.455522,1.519214,1.575905,1.627495,1.675154,1.719665,1.761577,1.801301,1.839147,1.875357,1.910128,1.943619,1.975961,2.007265,2.037626,2.067122,2.095825,2.123796,2.151086],[0.942023,1.002606,1.052189,1.25,1.352963,1.43205,1.498748,1.557524,1.610669,1.659545,1.705041,1.747775,1.788194,1.82664,1.863375,1.89861,1.932514,1.965229,1.99687,2.027537,2.057316,2.086278,2.114488,2.142001,2.168867],[0.963414,1.021751,1.204125,1.322102,1.407226,1.477407,1.538516,1.593366,1.643558,1.690109,1.733712,1.774866,1.813941,1.851224,1.886943,1.921276,1.954376,1.986366,2.017349,2.047417,2.076646,2.105102,2.132843,2.159921,2.186381],[0.984362,1.144336,1.287953,1.380789,1.455064,1.518813,1.575543,1.627163,1.674846,1.719375,1.761303,1.801041,1.838898,1.875119,1.909899,1.943398,1.975747,2.007059,2.037425,2.066927,2.095635,2.12361,2.150905,2.177568,2.20364],[1.00489,1.249165,1.352373,1.431567,1.49833,1.557151,1.610328,1.659229,1.704746,1.747496,1.78793,1.826388,1.863134,1.898378,1.932291,1.965013,1.996661,2.027335,2.057119,2.086086,2.114301,2.141819,2.168689,2.194955,2.220656]],"lower_bound":[[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714],[0.215443,0.416177,0.511935,0.581125,0.636883,0.684287,0.725901,0.763222,0.797213,0.828528,0.85764,0.884899,0.910575,0.934879,0.957982,0.98002,1.00111,1.021347,1.040812,1.059575,1.077696,1.095227,1.112215,1.128698,1.144714]],"baseline":[[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713],[0.989793,0.913647,0.77879,0.721061,0.779023,0.828054,0.870941,0.909298,0.944155,0.976211,1.005966,1.033792,1.059973,1.08473,1.108244,1.130658,1.152091,1.172646,1.192405,1.211441,1.229818,1.247589,1.264801,1.281497,1.297713]],"objective":"minimize","z_label":"Spectral Radius \u03c1(\u03b1, \u03b2) (lower = faster; \u2265 1 diverges)","exact_label":"Exact \u03c1(\u03b1, \u03b2)","bound_label":"Certified Upper Bound","baseline_label":"Stale GD (\u03b2 = 0)"}}</script>
+  <script id="sample-teff-gate" type="application/json">{"schema_version":"witness_bundle/v1","theorem":{"id":"teff","title":"Energy-weighted excision","topology":"scalar_manifold_2d","slice_disclosure":"Contractive gates, arbitrary horizon. Lower envelope, finite pins report actual c."},"integrity_seal":{"verified":true,"verifier_cmd":"python3 verify_teff_gate.py","tolerance":8e-13,"max_identity_residual":4.643083945207911e-15,"checks_passed":32734,"bound_violations":0},"axes":[{"name":"Sketch energy","symbol":"t","domain":[0,2]},{"name":"Tail ratio","symbol":"eta","domain":[0,1]}],"pinned_witnesses":[{"id":"tie","kind":"extremal","label":"Aligned half step","coords":{"t":0.3333333333333333,"eta":0},"metrics":{"c":0.5,"lower":0.5000000000000001}},{"id":"small","kind":"operating_point","label":"Aligned tenth step","coords":{"t":0.05263157894736842,"eta":0},"metrics":{"c":0.9,"lower":0.9000000000000001}},{"id":"zero","kind":"singularity","label":"Unit projection","coords":{"t":1,"eta":0},"metrics":{"c":0.0,"lower":0.0}},{"id":"tail","kind":"counterexample","label":"Missed tail with 50 projections","coords":{"t":0,"eta":0.6},"metrics":{"c":0.31385470260695486,"lower":0.28}}],"phase_boundaries":[{"id":"energy","label":"Full energy","formula":"T = 1/3"},{"id":"linear","label":"Linear","formula":"L = 1/2"},{"id":"rho","label":"Scaled energy","formula":"(1-rho^2)*T = 1/4"},{"id":"tail","label":"Sketch","formula":"3*t + 4*eta^2 = 1"}],"cegar_off_slice":{"hidden_axes":["rank","keys","gates","horizon","tail orientation"],"summary":"Seed 731, 320 structured and random trials per part plus boundary probes. Tail rotation can flip a head-only verdict."},"thin_air_gap":"Actual layer drift needs state and value scales. Floating point tests do not certify deployment rounding.","surface_grid":{"x_vals":[0.0,0.083333,0.166667,0.25,0.333333,0.416667,0.5,0.583333,0.666667,0.75,0.833333,0.916667,1.0,1.083333,1.166667,1.25,1.333333,1.416667,1.5,1.583333,1.666667,1.75,1.833333,1.916667,2.0],"y_vals":[0.0,0.041667,0.083333,0.125,0.166667,0.208333,0.25,0.291667,0.333333,0.375,0.416667,0.458333,0.5,0.541667,0.583333,0.625,0.666667,0.708333,0.75,0.791667,0.833333,0.875,0.916667,0.958333,1.0],"exact":[[1.0,0.846154,0.714285,0.6,0.5,0.411764,0.333333,0.263158,0.2,0.142857,0.090909,0.043478,0.0,-0.04,-0.076923,-0.111111,-0.142857,-0.172414,-0.2,-0.225806,-0.25,-0.272727,-0.294118,-0.314286,-0.333333],[0.998264,0.844685,0.713045,0.598958,0.499132,0.411049,0.332755,0.262701,0.199653,0.142609,0.090751,0.043403,0.0,-0.03993,-0.07679,-0.110918,-0.142609,-0.172115,-0.199653,-0.225414,-0.249566,-0.272254,-0.293607,-0.31374,-0.332755],[0.993056,0.840278,0.709325,0.595833,0.496528,0.408905,0.331019,0.261331,0.198611,0.141865,0.090278,0.043176,0.0,-0.039722,-0.076389,-0.11034,-0.141865,-0.171217,-0.198611,-0.224238,-0.248264,-0.270833,-0.292075,-0.312103,-0.331019],[0.984375,0.832933,0.703125,0.590625,0.492188,0.405331,0.328125,0.259046,0.196875,0.140625,0.089489,0.042799,0.0,-0.039375,-0.075721,-0.109375,-0.140625,-0.16972,-0.196875,-0.222278,-0.246094,-0.268466,-0.289522,-0.309375,-0.328125],[0.972222,0.82265,0.694444,0.583333,0.486111,0.400326,0.324074,0.255848,0.194444,0.138889,0.088384,0.04227,0.0,-0.038889,-0.074786,-0.108025,-0.138889,-0.167625,-0.194444,-0.219534,-0.243056,-0.265151,-0.285948,-0.305556,-0.324074],[0.956597,0.809429,0.683283,0.573958,0.478299,0.393893,0.318866,0.251736,0.191319,0.136657,0.086964,0.041591,0.0,-0.038264,-0.073585,-0.106289,-0.136657,-0.164931,-0.191319,-0.216006,-0.239149,-0.26089,-0.281352,-0.300645,-0.318866],[0.9375,0.79327,0.669642,0.5625,0.46875,0.386029,0.3125,0.246711,0.1875,0.133929,0.085227,0.040761,0.0,-0.0375,-0.072116,-0.104167,-0.133928,-0.161638,-0.1875,-0.211693,-0.234375,-0.255682,-0.275735,-0.294643,-0.3125],[0.91493,0.774172,0.653521,0.548958,0.457466,0.376736,0.304977,0.240771,0.182986,0.130704,0.083176,0.039779,0.0,-0.036597,-0.070379,-0.101659,-0.130704,-0.157747,-0.182986,-0.206597,-0.228733,-0.249526,-0.269097,-0.28755,-0.304977],[0.888889,0.752137,0.63492,0.533333,0.444445,0.366013,0.296296,0.233918,0.177778,0.126984,0.080808,0.038647,0.0,-0.035555,-0.068376,-0.098765,-0.126984,-0.153257,-0.177778,-0.200717,-0.222222,-0.242424,-0.261438,-0.279365,-0.296296],[0.859375,0.727164,0.613839,0.515625,0.429688,0.35386,0.286458,0.226152,0.171875,0.122768,0.078125,0.037364,0.0,-0.034375,-0.066106,-0.095486,-0.122768,-0.148168,-0.171875,-0.194052,-0.214844,-0.234375,-0.252757,-0.270089,-0.286458],[0.826389,0.699252,0.590277,0.495833,0.413195,0.340277,0.275463,0.217471,0.165278,0.118056,0.075126,0.03593,0.0,-0.033055,-0.063568,-0.091821,-0.118055,-0.142481,-0.165278,-0.186604,-0.206597,-0.225379,-0.243055,-0.259722,-0.275463],[0.789931,0.668403,0.564236,0.473959,0.394966,0.325265,0.26331,0.207877,0.157986,0.112847,0.071812,0.034345,0.0,-0.031597,-0.060764,-0.08777,-0.112847,-0.136195,-0.157986,-0.178371,-0.197483,-0.215436,-0.232333,-0.248264,-0.26331],[0.75,0.634616,0.535714,0.45,0.375,0.308823,0.25,0.197369,0.15,0.107143,0.068182,0.032609,0.0,-0.03,-0.057692,-0.083333,-0.107143,-0.12931,-0.15,-0.169355,-0.1875,-0.204545,-0.220588,-0.235714,-0.25],[0.706597,0.59789,0.504712,0.423958,0.353299,0.290951,0.235532,0.185947,0.141319,0.100942,0.064236,0.030721,0.0,-0.028264,-0.054354,-0.078511,-0.100942,-0.121827,-0.141319,-0.159554,-0.176649,-0.192708,-0.207823,-0.222073,-0.235532],[0.659723,0.558227,0.47123,0.395834,0.329862,0.27165,0.219908,0.173611,0.131944,0.094246,0.059975,0.028683,0.0,-0.026389,-0.050748,-0.073303,-0.094246,-0.113745,-0.131945,-0.14897,-0.164931,-0.179924,-0.194036,-0.207341,-0.219908],[0.609375,0.515625,0.435268,0.365625,0.304688,0.250919,0.203125,0.160362,0.121875,0.087054,0.055398,0.026494,0.0,-0.024375,-0.046875,-0.067708,-0.087053,-0.105065,-0.121875,-0.137601,-0.152344,-0.166193,-0.179228,-0.191518,-0.203125],[0.555555,0.470085,0.396825,0.333333,0.277778,0.228758,0.185185,0.146199,0.111111,0.079365,0.050505,0.024154,0.0,-0.022222,-0.042735,-0.061728,-0.079365,-0.095785,-0.111111,-0.125448,-0.138889,-0.151515,-0.163399,-0.174603,-0.185185],[0.498264,0.421609,0.355903,0.298959,0.249132,0.205168,0.166088,0.131122,0.099653,0.071181,0.045297,0.021664,0.0,-0.01993,-0.038328,-0.055363,-0.071181,-0.085908,-0.099653,-0.112511,-0.124566,-0.13589,-0.146548,-0.156597,-0.166088],[0.4375,0.370193,0.3125,0.2625,0.21875,0.180147,0.145833,0.115132,0.0875,0.0625,0.039773,0.019022,0.0,-0.0175,-0.033654,-0.048611,-0.0625,-0.075431,-0.0875,-0.09879,-0.109375,-0.119318,-0.128676,-0.1375,-0.145833],[0.373263,0.315838,0.266617,0.223958,0.186632,0.153697,0.124421,0.098227,0.074653,0.053323,0.033933,0.016229,0.0,-0.01493,-0.028713,-0.041474,-0.053323,-0.064356,-0.074653,-0.084285,-0.093316,-0.101799,-0.109783,-0.117311,-0.124421],[0.305556,0.258548,0.218254,0.183334,0.152778,0.125817,0.101852,0.08041,0.061111,0.043651,0.027778,0.013285,0.0,-0.012222,-0.023504,-0.033951,-0.043651,-0.052682,-0.061111,-0.068997,-0.076389,-0.083333,-0.089869,-0.096032,-0.101852],[0.234375,0.198317,0.167411,0.140625,0.117188,0.096507,0.078125,0.061678,0.046875,0.033482,0.021307,0.01019,0.0,-0.009375,-0.018029,-0.026042,-0.033482,-0.04041,-0.046875,-0.052923,-0.058594,-0.06392,-0.068934,-0.073661,-0.078125],[0.159722,0.135149,0.114087,0.095833,0.079861,0.065768,0.053241,0.042032,0.031944,0.022817,0.01452,0.006944,0.0,-0.006389,-0.012286,-0.017747,-0.022817,-0.027538,-0.031944,-0.036066,-0.03993,-0.04356,-0.046977,-0.050198,-0.053241],[0.081598,0.069044,0.058284,0.048959,0.040799,0.033599,0.027199,0.021473,0.01632,0.011657,0.007418,0.003548,0.0,-0.003264,-0.006277,-0.009066,-0.011657,-0.014069,-0.01632,-0.018425,-0.020399,-0.022254,-0.023999,-0.025645,-0.027199],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0,-0.0]],"lower_bound":[[1.0,0.846154,0.714285,0.6,0.5,0.411764,0.333333,0.263158,0.2,0.142857,0.090909,0.043478,0.0,-0.04,-0.076923,-0.111111,-0.142857,-0.172414,-0.2,-0.225806,-0.25,-0.272727,-0.294118,-0.314286,-0.333333],[0.996528,0.842949,0.711309,0.597222,0.497396,0.409313,0.331018,0.260965,0.197916,0.140873,0.089015,0.041666,-0.001736,-0.041667,-0.078526,-0.112654,-0.144345,-0.173851,-0.201389,-0.22715,-0.251302,-0.27399,-0.295343,-0.315476,-0.334491],[0.986111,0.833334,0.702381,0.588889,0.489584,0.401961,0.324074,0.254386,0.191666,0.134921,0.083334,0.036232,-0.006944,-0.046666,-0.083333,-0.117284,-0.148809,-0.178161,-0.205556,-0.231183,-0.255208,-0.277778,-0.299019,-0.319048,-0.337963],[0.96875,0.817308,0.6875,0.575,0.476563,0.389706,0.3125,0.243421,0.18125,0.125,0.073864,0.027174,-0.015625,-0.055,-0.091346,-0.125,-0.15625,-0.185345,-0.2125,-0.237903,-0.261719,-0.284091,-0.305147,-0.325,-0.34375],[0.944444,0.794872,0.666666,0.555555,0.458334,0.372549,0.296296,0.22807,0.166666,0.111111,0.060606,0.014492,-0.027778,-0.066667,-0.102564,-0.135803,-0.166667,-0.195403,-0.222222,-0.247312,-0.270834,-0.292929,-0.313725,-0.333333,-0.351852],[0.913195,0.766026,0.639881,0.530556,0.434896,0.35049,0.275463,0.208334,0.147917,0.093254,0.043561,-0.001812,-0.043403,-0.081666,-0.116987,-0.149691,-0.180059,-0.208333,-0.234722,-0.259408,-0.282552,-0.304293,-0.324755,-0.344048,-0.362268],[0.875,0.73077,0.607142,0.5,0.40625,0.323529,0.25,0.184211,0.125,0.071429,0.022727,-0.021739,-0.0625,-0.1,-0.134616,-0.166667,-0.196428,-0.224138,-0.25,-0.274193,-0.296875,-0.318182,-0.338235,-0.357143,-0.375],[0.829861,0.689103,0.568452,0.463889,0.372396,0.291666,0.219907,0.155702,0.097916,0.045635,-0.001894,-0.04529,-0.08507,-0.121667,-0.155449,-0.186729,-0.215774,-0.242816,-0.268056,-0.291667,-0.313802,-0.334596,-0.354167,-0.372619,-0.390046],[0.777778,0.641027,0.523809,0.422223,0.333334,0.254902,0.185185,0.122808,0.066667,0.015873,-0.030303,-0.072464,-0.111111,-0.146666,-0.179487,-0.209876,-0.238095,-0.264368,-0.288889,-0.311828,-0.333333,-0.353535,-0.372549,-0.390476,-0.407407],[0.71875,0.586539,0.473214,0.375,0.289063,0.213235,0.145833,0.085527,0.03125,-0.017857,-0.0625,-0.103261,-0.140625,-0.175,-0.206731,-0.236111,-0.263393,-0.288793,-0.3125,-0.334677,-0.355469,-0.375,-0.393382,-0.410714,-0.427083],[0.652777,0.525641,0.416666,0.322222,0.239583,0.166666,0.101851,0.04386,-0.008334,-0.055556,-0.098485,-0.137682,-0.173611,-0.206667,-0.23718,-0.265432,-0.291667,-0.316092,-0.338889,-0.360215,-0.380209,-0.39899,-0.416667,-0.433334,-0.449074],[0.579862,0.458334,0.354167,0.263889,0.184897,0.115196,0.053241,-0.002192,-0.052083,-0.097222,-0.138257,-0.175724,-0.210069,-0.241666,-0.270833,-0.297839,-0.322916,-0.346264,-0.368055,-0.388441,-0.407552,-0.425505,-0.442402,-0.458333,-0.473379],[0.5,0.384616,0.285714,0.2,0.125,0.058823,0.0,-0.052631,-0.1,-0.142857,-0.181818,-0.217391,-0.25,-0.28,-0.307692,-0.333333,-0.357143,-0.37931,-0.4,-0.419355,-0.4375,-0.454545,-0.470588,-0.485714,-0.5],[0.413194,0.304487,0.211309,0.130555,0.059896,-0.002452,-0.057871,-0.107456,-0.152084,-0.192461,-0.229167,-0.262682,-0.293403,-0.321667,-0.347757,-0.371914,-0.394345,-0.41523,-0.434723,-0.452957,-0.470052,-0.486111,-0.501226,-0.515476,-0.528935],[0.319445,0.21795,0.130953,0.055556,-0.010416,-0.068627,-0.12037,-0.166666,-0.208333,-0.246031,-0.280302,-0.311594,-0.340277,-0.366666,-0.391025,-0.41358,-0.434523,-0.454023,-0.472222,-0.489247,-0.505208,-0.520202,-0.534313,-0.547619,-0.560185],[0.21875,0.125,0.044643,-0.025,-0.085937,-0.139706,-0.1875,-0.230263,-0.26875,-0.303571,-0.335227,-0.364131,-0.390625,-0.415,-0.4375,-0.458333,-0.477678,-0.49569,-0.5125,-0.528226,-0.542969,-0.556818,-0.569853,-0.582143,-0.59375],[0.11111,0.025641,-0.04762,-0.111112,-0.166667,-0.215687,-0.25926,-0.298246,-0.333334,-0.36508,-0.39394,-0.42029,-0.444445,-0.466667,-0.48718,-0.506173,-0.52381,-0.54023,-0.555556,-0.569893,-0.583334,-0.59596,-0.607843,-0.619048,-0.62963],[-0.003471,-0.080127,-0.145833,-0.202777,-0.252603,-0.296568,-0.335648,-0.370613,-0.402083,-0.430555,-0.456439,-0.480072,-0.501736,-0.521666,-0.540064,-0.557098,-0.572916,-0.587643,-0.601389,-0.614247,-0.626302,-0.637626,-0.648284,-0.658333,-0.667824],[-0.125,-0.192307,-0.25,-0.3,-0.34375,-0.382353,-0.416667,-0.447368,-0.475,-0.5,-0.522727,-0.543478,-0.5625,-0.58,-0.596154,-0.611111,-0.625,-0.637931,-0.65,-0.66129,-0.671875,-0.681818,-0.691176,-0.7,-0.708333],[-0.253473,-0.310898,-0.36012,-0.402779,-0.440105,-0.47304,-0.502316,-0.528509,-0.552084,-0.573413,-0.592804,-0.610508,-0.626737,-0.641667,-0.655449,-0.66821,-0.68006,-0.691092,-0.701389,-0.711022,-0.720053,-0.728536,-0.73652,-0.744048,-0.751158],[-0.388888,-0.435896,-0.47619,-0.51111,-0.541666,-0.568627,-0.592592,-0.614034,-0.633333,-0.650793,-0.666666,-0.681159,-0.694444,-0.706666,-0.717948,-0.728395,-0.738095,-0.747126,-0.755555,-0.76344,-0.770833,-0.777777,-0.784313,-0.790476,-0.796296],[-0.53125,-0.567308,-0.598214,-0.625,-0.648437,-0.669118,-0.6875,-0.703947,-0.71875,-0.732143,-0.744318,-0.755435,-0.765625,-0.775,-0.783654,-0.791667,-0.799107,-0.806035,-0.8125,-0.818548,-0.824219,-0.829545,-0.834559,-0.839286,-0.84375],[-0.680557,-0.705129,-0.726192,-0.744445,-0.760418,-0.774511,-0.787038,-0.798246,-0.808334,-0.817461,-0.825758,-0.833334,-0.840278,-0.846667,-0.852565,-0.858025,-0.863096,-0.867817,-0.872223,-0.876345,-0.880209,-0.883839,-0.887255,-0.890477,-0.893519],[-0.836804,-0.849358,-0.860118,-0.869443,-0.877603,-0.884803,-0.891203,-0.896929,-0.902083,-0.906745,-0.910984,-0.914854,-0.918402,-0.921666,-0.924679,-0.927469,-0.930059,-0.932471,-0.934722,-0.936827,-0.938802,-0.940656,-0.942402,-0.944047,-0.945601],[-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0,-1.0]],"baseline":[[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5],[0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5]],"objective":"maximize","z_label":"Correlation c = <D, DQ> / ||D||\u00b2 (shortcut wins if > 0.5)","exact_label":"Exact (tail-orthogonal c)","bound_label":"Proved Lower Envelope","baseline_label":"Win/Lose Cutoff (c = 0.5)"}}</script>
+
+  <script>
+  (() => {
+    'use strict';
+
+    try {
+      const saved = localStorage.getItem('visual-proof-bridge-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+    } catch {}
+
+    const SAMPLES = {
+      stale_momentum: JSON.parse(document.getElementById('sample-stale-momentum').textContent),
+      teff_gate: JSON.parse(document.getElementById('sample-teff-gate').textContent),
+    };
+
+    const isNum = v => typeof v === 'number' && Number.isFinite(v);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    function getPal() {
+      const cs = getComputedStyle(document.documentElement);
+      const g = k => cs.getPropertyValue(k).trim();
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+        (!document.documentElement.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      return {
+        isDark, bg: g('--surface'), bg2: g('--surface-2'), fg: g('--fg'), muted: g('--muted'),
+        line: g('--line'), accent: g('--accent-ink'), ok: g('--ok'), warn: g('--warn'),
+        bad: g('--bad'), c1: g('--c1'), c2: g('--c2'), teal: g('--teal'),
+      };
+    }
+
+    // Strict witness_bundle/v1 validator (mirrors validate_bundle.py)
+    function validateBundle(obj) {
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Root JSON must be an object.');
+      if (obj.schema_version !== 'witness_bundle/v1') throw new Error(`Expected schema_version="witness_bundle/v1", got ${JSON.stringify(obj.schema_version)}.`);
+      const th = obj.theorem;
+      if (!th || typeof th !== 'object' || !th.id || !th.title || !th.topology || !th.slice_disclosure) {
+        throw new Error('Missing required theorem metadata (id, title, topology, slice_disclosure).');
+      }
+      const seal = obj.integrity_seal;
+      if (!seal || typeof seal !== 'object' || seal.verified !== true) throw new Error('Refusing unverified bundle (integrity_seal.verified must be true).');
+      if (!isNum(seal.tolerance) || seal.tolerance <= 0 || seal.tolerance > 1e-3) throw new Error(`Invalid tolerance (${seal.tolerance}); must be in (0, 1e-3].`);
+      if (!Number.isInteger(seal.checks_passed) || seal.checks_passed < 1) throw new Error('integrity_seal.checks_passed must be an integer >= 1.');
+      if (seal.bound_violations !== 0) throw new Error(`Refusing bundle with ${seal.bound_violations} bound violations.`);
+      if (!Array.isArray(obj.axes) || obj.axes.length < 2) throw new Error('axes must list at least 2 axes.');
+      obj.axes.forEach((ax, i) => {
+        if (!ax || !ax.name || !ax.symbol || !Array.isArray(ax.domain) || ax.domain.length !== 2 || !isNum(ax.domain[0]) || !isNum(ax.domain[1]) || ax.domain[0] >= ax.domain[1]) {
+          throw new Error(`axes[${i}] must have name, symbol, and finite domain [lo, hi] with lo < hi.`);
+        }
+      });
+      if (!Array.isArray(obj.pinned_witnesses) || obj.pinned_witnesses.length < 2) throw new Error('pinned_witnesses must contain at least 2 pins.');
+      const eps = Math.max(seal.tolerance, 1e-9);
+      const checkMetrics = (m, ctx) => {
+        if (!m || typeof m !== 'object') throw new Error(`${ctx}.metrics must be an object.`);
+        let hasPair = false;
+        if ('exact' in m || 'bound' in m) {
+          hasPair = true;
+          if (!isNum(m.exact) || !isNum(m.bound)) throw new Error(`${ctx}.metrics requires finite exact & bound.`);
+          if (m.exact > m.bound + eps) throw new Error(`${ctx}: exact (${m.exact}) > bound (${m.bound}).`);
+        }
+        if ('c' in m || 'lower' in m) {
+          hasPair = true;
+          if (!isNum(m.c) || !isNum(m.lower)) throw new Error(`${ctx}.metrics requires finite c & lower.`);
+          if (m.lower > m.c + eps) throw new Error(`${ctx}: lower (${m.lower}) > c (${m.c}).`);
+        }
+        if ('value' in m && 'upper_bound' in m) {
+          hasPair = true;
+          if (!isNum(m.value) || !isNum(m.upper_bound) || m.value > m.upper_bound + eps) throw new Error(`${ctx}: value exceeds upper_bound.`);
+        }
+        if ('value' in m && 'lower_bound' in m) {
+          hasPair = true;
+          if (!isNum(m.value) || !isNum(m.lower_bound) || m.lower_bound > m.value + eps) throw new Error(`${ctx}: lower_bound exceeds value.`);
+        }
+        if (!hasPair) throw new Error(`${ctx}.metrics must include a certified value/bound pair.`);
+      };
+      const kinds = new Set();
+      obj.pinned_witnesses.forEach((p, i) => {
+        if (!p || typeof p !== 'object' || !p.coords || typeof p.coords !== 'object') throw new Error(`pinned_witnesses[${i}] missing coords.`);
+        Object.entries(p.coords).forEach(([k, v]) => { if (!isNum(v)) throw new Error(`pinned_witnesses[${i}].coords.${k} must be finite.`); });
+        kinds.add(p.kind);
+        checkMetrics(p.metrics, `pinned_witnesses[${i}]`);
+      });
+      if (!kinds.has('extremal') || !kinds.has('operating_point')) throw new Error('pinned_witnesses must include both extremal and operating_point pins.');
+      if (!Array.isArray(obj.phase_boundaries) || !obj.phase_boundaries.length) throw new Error('phase_boundaries must be non-empty.');
+      if (!obj.cegar_off_slice || !Array.isArray(obj.cegar_off_slice.hidden_axes) || !obj.cegar_off_slice.hidden_axes.length) {
+        throw new Error('cegar_off_slice.hidden_axes must be a non-empty list.');
+      }
+      if (typeof obj.thin_air_gap !== 'string' || obj.thin_air_gap.trim().length < 15) throw new Error('thin_air_gap must describe unmodeled dynamics.');
+      if (obj.empirical_points !== undefined) {
+        if (!Array.isArray(obj.empirical_points)) throw new Error('empirical_points must be an array.');
+        obj.empirical_points.forEach((p, i) => checkMetrics(p && p.metrics, `empirical_points[${i}]`));
+      }
+      if (obj.surface_grid !== undefined) {
+        const sg = obj.surface_grid;
+        if (!sg || !Array.isArray(sg.x_vals) || !Array.isArray(sg.y_vals) || sg.x_vals.length < 2 || sg.y_vals.length < 2) {
+          throw new Error('surface_grid requires x_vals and y_vals of length >= 2.');
+        }
+        const nx = sg.x_vals.length, ny = sg.y_vals.length;
+        const okMat = mat => Array.isArray(mat) && mat.length === ny && mat.every(r => Array.isArray(r) && r.length === nx && r.every(isNum));
+        if (!okMat(sg.exact)) throw new Error(`surface_grid.exact must be ${ny}x${nx} finite numbers.`);
+        for (const [k, dir] of [['bound', 'u'], ['upper_bound', 'u'], ['lower_bound', 'l'], ['lower', 'l'], ['baseline', 'n']]) {
+          if (sg[k] == null) continue;
+          if (!okMat(sg[k])) throw new Error(`surface_grid.${k} must be ${ny}x${nx} finite numbers.`);
+          if (dir === 'u') {
+            for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (sg.exact[j][i] > sg[k][j][i] + eps) throw new Error(`surface_grid exact > ${k} at [${j}][${i}].`);
+          } else if (dir === 'l') {
+            for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (sg[k][j][i] > sg.exact[j][i] + eps) throw new Error(`surface_grid ${k} > exact at [${j}][${i}].`);
+          }
+        }
+      }
+      return obj;
+    }
+
+    // Extract coordinate matching an axis (by symbol or name, case-insensitive)
+    function coordFor(coords, ax) {
+      if (!coords) return ax.domain[0];
+      const candidates = [ax.symbol, ax.name, ax.name.toLowerCase(), ax.symbol.toLowerCase()];
+      for (const k of candidates) if (k in coords && isNum(coords[k])) return coords[k];
+      for (const [k, v] of Object.entries(coords)) {
+        if (isNum(v) && (k.toLowerCase() === ax.name.toLowerCase() || k.toLowerCase() === ax.symbol.toLowerCase())) return v;
+      }
+      return ax.domain[0];
+    }
+
+    function extractMetrics(m) {
+      if (!m) return { exact: null, bound: null, boundKind: 'upper', baseline: null };
+      if (isNum(m.exact) && isNum(m.bound)) {
+        const bestB = isNum(m.anchor_bound) ? Math.min(m.bound, m.anchor_bound) : m.bound;
+        const base = isNum(m.baseline) ? m.baseline : (isNum(m.rho0) ? m.rho0 : null);
+        return { exact: m.exact, bound: bestB, boundKind: 'upper', baseline: base };
+      }
+      if (isNum(m.c) && isNum(m.lower)) {
+        return { exact: m.c, bound: m.lower, boundKind: 'lower', baseline: isNum(m.baseline) ? m.baseline : 0.5 };
+      }
+      if (isNum(m.value)) {
+        if (isNum(m.upper_bound)) return { exact: m.value, bound: m.upper_bound, boundKind: 'upper', baseline: isNum(m.baseline) ? m.baseline : null };
+        if (isNum(m.lower_bound)) return { exact: m.value, bound: m.lower_bound, boundKind: 'lower', baseline: isNum(m.baseline) ? m.baseline : null };
+      }
+      return { exact: null, bound: null, boundKind: 'upper', baseline: null };
+    }
+
+    function bilinear(xs, ys, mat, x, y) {
+      if (!mat) return null;
+      const findSeg = (arr, v) => {
+        if (v <= arr[0]) return [0, 0, 0];
+        if (v >= arr[arr.length - 1]) return [arr.length - 1, arr.length - 1, 0];
+        let lo = 0, hi = arr.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (arr[mid] <= v) lo = mid; else hi = mid; }
+        const t = (v - arr[lo]) / Math.max(1e-12, arr[hi] - arr[lo]);
+        return [lo, hi, clamp(t, 0, 1)];
+      };
+      const [ix0, ix1, tx] = findSeg(xs, x);
+      const [iy0, iy1, ty] = findSeg(ys, y);
+      const v00 = mat[iy0][ix0], v10 = mat[iy0][ix1], v01 = mat[iy1][ix0], v11 = mat[iy1][ix1];
+      return lerp(lerp(v00, v10, tx), lerp(v01, v11, tx), ty);
+    }
+
+    const st = {
+      bundle: null,
+      x: 0, y: 0,
+      selectedPinId: null,
+      yaw: -0.68, pitch: 0.48, zoom: 1.04,
+      showExact: true, showBound: true, showBase: true, showPins: true,
+    };
+
+    function zRange(b) {
+      let lo = Infinity, hi = -Infinity;
+      const push = v => { if (isNum(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } };
+      if (b.surface_grid) {
+        const sg = b.surface_grid;
+        [sg.exact, sg.bound, sg.upper_bound, sg.lower_bound, sg.lower, sg.baseline].forEach(mat => {
+          if (mat) mat.forEach(r => r.forEach(push));
+        });
+      }
+      (b.pinned_witnesses || []).forEach(p => {
+        const em = extractMetrics(p.metrics);
+        push(em.exact); push(em.bound); push(em.baseline);
+      });
+      (b.empirical_points || []).forEach(p => {
+        const em = extractMetrics(p.metrics);
+        push(em.exact); push(em.bound); push(em.baseline);
+      });
+      if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
+      if (Math.abs(hi - lo) < 1e-6) return [lo - 0.5, hi + 0.5];
+      const pad = (hi - lo) * 0.06;
+      return [Math.min(0, lo - pad), hi + pad];
+    }
+
+    function probeEval() {
+      const b = st.bundle;
+      const sg = b.surface_grid;
+      if (st.selectedPinId) {
+        const pin = b.pinned_witnesses.find(p => p.id === st.selectedPinId);
+        if (pin) {
+          const em = extractMetrics(pin.metrics);
+          return { ...em, source: `Pinned witness: ${pin.label}`, pin, objective: sg?.objective || (em.boundKind === 'lower' ? 'maximize' : 'minimize') };
+        }
+      }
+      if (sg) {
+        const exact = bilinear(sg.x_vals, sg.y_vals, sg.exact, st.x, st.y);
+        const upperMat = sg.bound || sg.upper_bound || null;
+        const lowerMat = sg.lower_bound || sg.lower || null;
+        const isLower = (sg.objective === 'maximize') || (!upperMat && Boolean(lowerMat));
+        const bound = isLower ? bilinear(sg.x_vals, sg.y_vals, lowerMat, st.x, st.y) : bilinear(sg.x_vals, sg.y_vals, upperMat, st.x, st.y);
+        const baseline = sg.baseline ? bilinear(sg.x_vals, sg.y_vals, sg.baseline, st.x, st.y) : null;
+        return {
+          exact, bound, boundKind: isLower ? 'lower' : 'upper', baseline,
+          source: 'Precomputed certified surface_grid', pin: null,
+          objective: sg.objective || (isLower ? 'maximize' : 'minimize'),
+        };
+      }
+      // Pin-only fallback: nearest certified pin
+      const ax0 = b.axes[0], ax1 = b.axes[1];
+      const dxS = ax0.domain[1] - ax0.domain[0], dyS = ax1.domain[1] - ax1.domain[0];
+      let best = b.pinned_witnesses[0], bestD = Infinity;
+      for (const p of b.pinned_witnesses) {
+        const d = Math.hypot((coordFor(p.coords, ax0) - st.x) / dxS, (coordFor(p.coords, ax1) - st.y) / dyS);
+        if (d < bestD) { bestD = d; best = p; }
+      }
+      const em = extractMetrics(best.metrics);
+      return { ...em, source: `Nearest certified witness: ${best.label} (no surface_grid attached)`, pin: best, objective: em.boundKind === 'lower' ? 'maximize' : 'minimize' };
+    }
+
+    function sizeCanvas(cv) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = cv.getBoundingClientRect();
+      const w = Math.max(200, Math.round(r.width)), h = Math.max(160, Math.round(r.height));
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      }
+      const ctx = cv.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function makeProjector(w, h) {
+      const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+      const sc = Math.min(w, h) * 0.40 * st.zoom;
+      return (nx, ny, nz) => {
+        const x1 = nx * cy - ny * sy;
+        const y1 = nx * sy + ny * cy;
+        const y2 = y1 * sp + nz * cp;
+        const depth = y1 * cp - nz * sp;
+        const persp = 3.6 / (3.6 - depth * 0.45);
+        return { sx: w * 0.5 + x1 * sc * persp, sy: h * 0.54 - y2 * sc * persp, depth };
+      };
+    }
+
+    function draw3D() {
+      const cv = document.getElementById('cv-3d');
+      const { ctx, w, h } = sizeCanvas(cv);
+      const pal = getPal();
+      const b = st.bundle, ax0 = b.axes[0], ax1 = b.axes[1];
+      const [zLo, zHi] = zRange(b);
+      const toW = (x, y, z) => [
+        ((x - ax0.domain[0]) / (ax0.domain[1] - ax0.domain[0]) - 0.5) * 1.9,
+        ((y - ax1.domain[0]) / (ax1.domain[1] - ax1.domain[0]) - 0.5) * 1.9,
+        ((clamp(z, zLo, zHi) - zLo) / (zHi - zLo) - 0.5) * 1.5,
+      ];
+      const proj = makeProjector(w, h);
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Floor grid & box edges
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const t = i / 4;
+        const x = lerp(ax0.domain[0], ax0.domain[1], t);
+        const y = lerp(ax1.domain[0], ax1.domain[1], t);
+        let p0 = proj(...toW(x, ax1.domain[0], zLo)), p1 = proj(...toW(x, ax1.domain[1], zLo));
+        ctx.beginPath(); ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy); ctx.stroke();
+        p0 = proj(...toW(ax0.domain[0], y, zLo)); p1 = proj(...toW(ax0.domain[1], y, zLo));
+        ctx.beginPath(); ctx.moveTo(p0.sx, p0.sy); ctx.lineTo(p1.sx, p1.sy); ctx.stroke();
+      }
+      // Vertical z axis
+      const z0 = proj(...toW(ax0.domain[0], ax1.domain[0], zLo));
+      const z1 = proj(...toW(ax0.domain[0], ax1.domain[0], zHi));
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(z0.sx, z0.sy); ctx.lineTo(z1.sx, z1.sy); ctx.stroke();
+
+      const sg = b.surface_grid;
+      if (sg && st.showExact) {
+        const quads = [];
+        const nx = sg.x_vals.length, ny = sg.y_vals.length;
+        const maximize = sg.objective === 'maximize';
+        for (let j = 0; j < ny - 1; j++) {
+          for (let i = 0; i < nx - 1; i++) {
+            const pts = [
+              proj(...toW(sg.x_vals[i], sg.y_vals[j], sg.exact[j][i])),
+              proj(...toW(sg.x_vals[i + 1], sg.y_vals[j], sg.exact[j][i + 1])),
+              proj(...toW(sg.x_vals[i + 1], sg.y_vals[j + 1], sg.exact[j + 1][i + 1])),
+              proj(...toW(sg.x_vals[i], sg.y_vals[j + 1], sg.exact[j + 1][i])),
+            ];
+            const val = 0.25 * (sg.exact[j][i] + sg.exact[j][i + 1] + sg.exact[j + 1][i + 1] + sg.exact[j + 1][i]);
+            const base = sg.baseline ? 0.25 * (sg.baseline[j][i] + sg.baseline[j][i + 1] + sg.baseline[j + 1][i + 1] + sg.baseline[j + 1][i]) : 0.5 * (zLo + zHi);
+            const good = maximize ? val >= base : val <= base;
+            const depth = 0.25 * (pts[0].depth + pts[1].depth + pts[2].depth + pts[3].depth);
+            quads.push({ pts, depth, good });
+          }
+        }
+        quads.sort((a, b) => a.depth - b.depth);
+        for (const q of quads) {
+          ctx.beginPath();
+          ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
+          for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k].sx, q.pts[k].sy);
+          ctx.closePath();
+          ctx.fillStyle = q.good ? (pal.isDark ? 'rgba(16,185,129,0.52)' : 'rgba(16,185,129,0.44)') : (pal.isDark ? 'rgba(239,68,68,0.52)' : 'rgba(239,68,68,0.42)');
+          ctx.fill();
+          ctx.strokeStyle = pal.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.10)';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+
+      // Certified bound wireframe
+      if (sg && st.showBound) {
+        const bMat = (sg.objective === 'maximize' || !sg.bound) ? (sg.lower_bound || sg.lower || sg.bound) : (sg.bound || sg.upper_bound);
+        if (bMat) {
+          ctx.strokeStyle = pal.c1; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.85;
+          const step = Math.max(1, Math.floor(sg.x_vals.length / 8));
+          for (let j = 0; j < sg.y_vals.length; j += step) {
+            ctx.beginPath();
+            for (let i = 0; i < sg.x_vals.length; i++) {
+              const p = proj(...toW(sg.x_vals[i], sg.y_vals[j], bMat[j][i]));
+              if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.stroke();
+          }
+          for (let i = 0; i < sg.x_vals.length; i += step) {
+            ctx.beginPath();
+            for (let j = 0; j < sg.y_vals.length; j++) {
+              const p = proj(...toW(sg.x_vals[i], sg.y_vals[j], bMat[j][i]));
+              if (j === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // Baseline wireframe
+      if (sg && st.showBase && sg.baseline) {
+        ctx.strokeStyle = pal.warn; ctx.lineWidth = 1.0; ctx.setLineDash([4, 3]); ctx.globalAlpha = 0.78;
+        const step = Math.max(1, Math.floor(sg.x_vals.length / 6));
+        for (let j = 0; j < sg.y_vals.length; j += step) {
+          ctx.beginPath();
+          for (let i = 0; i < sg.x_vals.length; i++) {
+            const p = proj(...toW(sg.x_vals[i], sg.y_vals[j], sg.baseline[j][i]));
+            if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+
+      // Pinned witnesses
+      if (st.showPins) {
+        for (const pin of b.pinned_witnesses) {
+          const px = coordFor(pin.coords, ax0), py = coordFor(pin.coords, ax1);
+          const em = extractMetrics(pin.metrics);
+          if (!isNum(em.exact)) continue;
+          const pTop = proj(...toW(px, py, em.exact));
+          const pBot = proj(...toW(px, py, zLo));
+          ctx.strokeStyle = pal.c2; ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]);
+          ctx.beginPath(); ctx.moveTo(pBot.sx, pBot.sy); ctx.lineTo(pTop.sx, pTop.sy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pin.id === st.selectedPinId ? pal.accent : pal.c2;
+          ctx.strokeStyle = pal.bg; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pTop.sx, pTop.sy, pin.id === st.selectedPinId ? 7 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      // Active probe marker + obstacle-safe label
+      const cur = probeEval();
+      const zCur = isNum(cur.exact) ? cur.exact : zLo;
+      const pProbe = proj(...toW(st.x, st.y, zCur));
+      const pFloor = proj(...toW(st.x, st.y, zLo));
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(pFloor.sx, pFloor.sy); ctx.lineTo(pProbe.sx, pProbe.sy); ctx.stroke();
+      ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(pProbe.sx, pProbe.sy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Axis labels + obstacle boxes
+      ctx.font = '600 12px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillStyle = pal.fg;
+      const lx = proj(...toW(0.5 * (ax0.domain[0] + ax0.domain[1]), ax1.domain[0] - (ax1.domain[1] - ax1.domain[0]) * 0.14, zLo));
+      const ly = proj(...toW(ax0.domain[1] + (ax0.domain[1] - ax0.domain[0]) * 0.14, 0.5 * (ax1.domain[0] + ax1.domain[1]), zLo));
+      const xTxt = `${ax0.symbol} [${ax0.domain[0]}..${ax0.domain[1]}]`;
+      const yTxt = `${ax1.symbol} [${ax1.domain[0]}..${ax1.domain[1]}]`;
+      const zTxt = `Value [${zLo.toFixed(1)}..${zHi.toFixed(1)}]`;
+      const xPos = [clamp(lx.sx - 40, 10, w - 130), clamp(lx.sy + 14, 20, h - 10)];
+      const yPos = [clamp(ly.sx - 20, 10, w - 130), clamp(ly.sy + 14, 20, h - 10)];
+      const zPos = [clamp(z1.sx - 30, 10, w - 130), clamp(z1.sy - 10, 18, h - 30)];
+      ctx.fillText(xTxt, xPos[0], xPos[1]);
+      ctx.fillText(yTxt, yPos[0], yPos[1]);
+      ctx.fillText(zTxt, zPos[0], zPos[1]);
+
+      const obstacles = [
+        { x: xPos[0] - 4, y: xPos[1] - 14, w: ctx.measureText(xTxt).width + 8, h: 18 },
+        { x: yPos[0] - 4, y: yPos[1] - 14, w: ctx.measureText(yTxt).width + 8, h: 18 },
+        { x: zPos[0] - 4, y: zPos[1] - 14, w: ctx.measureText(zTxt).width + 8, h: 18 },
+      ];
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      const pTxt = isNum(cur.exact) ? `Probe (${cur.exact.toFixed(3)})` : 'Probe';
+      const tw = ctx.measureText(pTxt).width + 14, th = 22;
+      const hits = (bx, by) => obstacles.some(r => bx < r.x + r.w + 4 && bx + tw + 4 > r.x && by < r.y + r.h + 4 && by + th + 4 > r.y);
+      let bx = clamp(pProbe.sx + 16, 10, w - tw - 10), by = clamp(pProbe.sy - 30, 10, h - th - 10);
+      for (const [cx, cy] of [[pProbe.sx + 16, pProbe.sy - 30], [pProbe.sx - tw - 16, pProbe.sy - 30], [w - tw - 10, 10], [10, 10]]) {
+        const tx = clamp(cx, 10, w - tw - 10), ty = clamp(cy, 10, h - th - 10);
+        if (!hits(tx, ty)) { bx = tx; by = ty; break; }
+      }
+      ctx.fillStyle = pal.bg; ctx.globalAlpha = 0.95; ctx.fillRect(bx, by, tw, th); ctx.globalAlpha = 1;
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.4; ctx.strokeRect(bx, by, tw, th);
+      ctx.fillStyle = pal.fg; ctx.fillText(pTxt, bx + 7, by + 15);
+    }
+
+    const pad2d = { l: 44, r: 16, t: 16, b: 30 };
+
+    function drawSlice() {
+      const cv = document.getElementById('cv-slice');
+      const { ctx, w, h } = sizeCanvas(cv);
+      const pal = getPal();
+      const b = st.bundle, ax0 = b.axes[0], ax1 = b.axes[1];
+      const [zLo, zHi] = zRange(b);
+      const pw = w - pad2d.l - pad2d.r, ph = h - pad2d.t - pad2d.b;
+      const sx = x => pad2d.l + ((x - ax0.domain[0]) / (ax0.domain[1] - ax0.domain[0])) * pw;
+      const sy = z => pad2d.t + (1 - (clamp(z, zLo, zHi) - zLo) / (zHi - zLo)) * ph;
+
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const yy = pad2d.t + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(pad2d.l, yy); ctx.lineTo(w - pad2d.r, yy); ctx.stroke();
+      }
+
+      const sg = b.surface_grid;
+      if (sg) {
+        const drawLine = (mat, color, dash = [], lw = 2.2) => {
+          if (!mat) return;
+          ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+          ctx.beginPath();
+          sg.x_vals.forEach((xv, i) => {
+            const v = bilinear(sg.x_vals, sg.y_vals, mat, xv, st.y);
+            const px = sx(xv), py = sy(v);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke(); ctx.restore();
+        };
+        const bMat = (sg.objective === 'maximize' || !sg.bound) ? (sg.lower_bound || sg.lower || sg.bound) : (sg.bound || sg.upper_bound);
+        drawLine(sg.baseline, pal.warn, [5, 4], 1.8);
+        drawLine(bMat, pal.c1, [], 2.0);
+        drawLine(sg.exact, pal.fg, [], 2.4);
+      }
+
+      // Pins near slice
+      const ySpan = ax1.domain[1] - ax1.domain[0];
+      for (const pin of b.pinned_witnesses) {
+        const px = coordFor(pin.coords, ax0), py = coordFor(pin.coords, ax1);
+        const em = extractMetrics(pin.metrics);
+        if (!isNum(em.exact) || Math.abs(py - st.y) > ySpan * 0.25) continue;
+        ctx.fillStyle = pal.c2; ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(sx(px), sy(em.exact), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Active vertical cursor
+      const cur = probeEval();
+      const cx = sx(st.x);
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, pad2d.t); ctx.lineTo(cx, h - pad2d.b); ctx.stroke();
+      ctx.setLineDash([]);
+      if (isNum(cur.exact)) {
+        ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cx, sy(cur.exact), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      ctx.font = '500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(zHi.toFixed(2), 4, pad2d.t + 8);
+      ctx.fillText(((zLo + zHi) * 0.5).toFixed(2), 4, pad2d.t + ph * 0.5 + 4);
+      ctx.fillText(zLo.toFixed(2), 4, h - pad2d.b + 2);
+      ctx.fillText(ax0.domain[0].toFixed(2), pad2d.l, h - 8);
+      ctx.fillText(`${ax0.symbol}`, pad2d.l + pw * 0.48, h - 8);
+      ctx.fillText(ax0.domain[1].toFixed(2), w - pad2d.r - 28, h - 8);
+    }
+
+    function drawMap() {
+      const cv = document.getElementById('cv-map');
+      const { ctx, w, h } = sizeCanvas(cv);
+      const pal = getPal();
+      const b = st.bundle, ax0 = b.axes[0], ax1 = b.axes[1];
+      const pw = w - pad2d.l - pad2d.r, ph = h - pad2d.t - pad2d.b;
+      const sx = x => pad2d.l + ((x - ax0.domain[0]) / (ax0.domain[1] - ax0.domain[0])) * pw;
+      const sy = y => pad2d.t + (1 - (y - ax1.domain[0]) / (ax1.domain[1] - ax1.domain[0])) * ph;
+
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+      const sg = b.surface_grid;
+      if (sg) {
+        const nx = sg.x_vals.length - 1, ny = sg.y_vals.length - 1;
+        const maximize = sg.objective === 'maximize';
+        const cw = pw / nx, ch = ph / ny;
+        for (let j = 0; j < ny; j++) {
+          for (let i = 0; i < nx; i++) {
+            const v = sg.exact[j][i];
+            const base = sg.baseline ? sg.baseline[j][i] : 0.5;
+            const good = maximize ? v >= base : v <= base;
+            const margin = clamp(Math.abs(v - base) * 2.2, 0.15, 0.85);
+            ctx.fillStyle = good ? `rgba(16,185,129,${margin.toFixed(2)})` : `rgba(239,68,68,${margin.toFixed(2)})`;
+            ctx.fillRect(pad2d.l + i * cw, pad2d.t + (ny - 1 - j) * ch, Math.ceil(cw) + 0.5, Math.ceil(ch) + 0.5);
+          }
+        }
+      } else {
+        ctx.fillStyle = pal.bg2;
+        ctx.fillRect(pad2d.l, pad2d.t, pw, ph);
+        ctx.fillStyle = pal.muted; ctx.font = '600 12px -apple-system, sans-serif';
+        ctx.fillText('Pin-only bundle (no surface_grid)', pad2d.l + 12, pad2d.t + 22);
+      }
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(pad2d.l, pad2d.t, pw, ph);
+
+      // Empirical points (if any)
+      (b.empirical_points || []).forEach(ep => {
+        const ex = coordFor(ep.coords, ax0), ey = coordFor(ep.coords, ax1);
+        ctx.fillStyle = pal.teal; ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(sx(ex), sy(ey), 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      // Pinned witnesses
+      b.pinned_witnesses.forEach(pin => {
+        const px = sx(coordFor(pin.coords, ax0)), py = sy(coordFor(pin.coords, ax1));
+        ctx.fillStyle = pin.id === st.selectedPinId ? pal.accent : pal.c2;
+        ctx.strokeStyle = pal.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px, py, pin.id === st.selectedPinId ? 7 : 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      // Active crosshair
+      const cx = sx(st.x), cy = sy(st.y);
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.3; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, pad2d.t); ctx.lineTo(cx, h - pad2d.b); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad2d.l, cy); ctx.lineTo(w - pad2d.r, cy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.font = '500 11.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = pal.muted;
+      ctx.fillText(ax1.domain[1].toFixed(2), 4, pad2d.t + 8);
+      ctx.fillText(ax1.symbol, 12, pad2d.t + ph * 0.5 + 4);
+      ctx.fillText(ax1.domain[0].toFixed(2), 4, h - pad2d.b + 2);
+      ctx.fillText(ax0.domain[0].toFixed(2), pad2d.l, h - 8);
+      ctx.fillText(ax0.symbol, pad2d.l + pw * 0.48, h - 8);
+      ctx.fillText(ax0.domain[1].toFixed(2), w - pad2d.r - 28, h - 8);
+    }
+
+    function updateUI() {
+      const b = st.bundle, ax0 = b.axes[0], ax1 = b.axes[1];
+      const cur = probeEval();
+      document.getElementById('val-ax0').textContent = st.x.toFixed(3);
+      document.getElementById('val-ax1').textContent = st.y.toFixed(3);
+      document.getElementById('sl-ax0').value = String(st.x);
+      document.getElementById('sl-ax1').value = String(st.y);
+
+      const sg = b.surface_grid;
+      document.getElementById('title-slice').textContent = `2D Cross-Section (${ax1.symbol} = ${st.y.toFixed(2)})`;
+      document.getElementById('title-map').textContent = `2D Map (${ax0.symbol} vs ${ax1.symbol})`;
+      document.getElementById('k-exact-lbl').textContent = sg?.exact_label || 'Exact Value';
+      document.getElementById('k-bound-lbl').textContent = sg?.bound_label || (cur.boundKind === 'lower' ? 'Certified Lower Bound' : 'Certified Upper Bound');
+      document.getElementById('k-base-lbl').textContent = sg?.baseline_label || 'Baseline / Cutoff';
+
+      document.getElementById('k-exact-val').textContent = isNum(cur.exact) ? cur.exact.toFixed(4) : '—';
+      document.getElementById('k-exact-sub').textContent = cur.pin ? `Pin: ${cur.pin.kind}` : (sg ? 'From certified grid' : 'Nearest pin');
+      document.getElementById('k-bound-val').textContent = isNum(cur.bound) ? cur.bound.toFixed(4) : '—';
+      const gap = (isNum(cur.exact) && isNum(cur.bound)) ? Math.abs(cur.bound - cur.exact) : null;
+      document.getElementById('k-bound-sub').textContent = isNum(gap) ? `Slack gap: ${gap.toFixed(4)}` : '—';
+      document.getElementById('k-base-val').textContent = isNum(cur.baseline) ? cur.baseline.toFixed(4) : '—';
+
+      const maximize = cur.objective === 'maximize';
+      const beats = isNum(cur.exact) && isNum(cur.baseline) ? (maximize ? cur.exact >= cur.baseline : cur.exact <= cur.baseline) : true;
+      const banner = document.getElementById('takeaway-banner');
+      const pill = document.getElementById('verdict-pill');
+      const txt = document.getElementById('takeaway-text');
+      const note = document.getElementById('takeaway-note');
+      if (beats) {
+        banner.style.borderLeftColor = 'var(--ok)';
+        pill.textContent = cur.pin ? `Pin · ${cur.pin.kind}` : 'Beats Baseline';
+        pill.style.background = 'var(--ok-bg)'; pill.style.color = 'var(--ok-ink)';
+      } else {
+        banner.style.borderLeftColor = 'var(--bad)';
+        pill.textContent = cur.pin ? `Pin · ${cur.pin.kind}` : 'Worse Than Baseline';
+        pill.style.background = 'var(--bad-bg)'; pill.style.color = 'var(--bad-ink)';
+      }
+      txt.innerHTML =
+        `At <strong>${ax0.symbol} = ${st.x.toFixed(3)}, ${ax1.symbol} = ${st.y.toFixed(3)}</strong>: exact = <strong>${isNum(cur.exact) ? cur.exact.toFixed(4) : '—'}</strong>, ` +
+        `certified ${cur.boundKind} bound = <strong>${isNum(cur.bound) ? cur.bound.toFixed(4) : '—'}</strong>` +
+        (isNum(cur.baseline) ? ` vs baseline <strong>${cur.baseline.toFixed(4)}</strong>.` : '.');
+      note.textContent = cur.source;
+
+      document.querySelectorAll('.pin-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.pin === st.selectedPinId));
+
+      document.getElementById('fb-text').value =
+        `FOLLOW-UP CHECK on "${b.theorem.title}" (${b.theorem.id}) at ${ax0.name}=${st.x.toFixed(4)}, ${ax1.name}=${st.y.toFixed(4)}:\n` +
+        `- Exact = ${isNum(cur.exact) ? cur.exact.toFixed(6) : 'n/a'}, Certified ${cur.boundKind} bound = ${isNum(cur.bound) ? cur.bound.toFixed(6) : 'n/a'}` +
+        (isNum(gap) ? ` (slack ${gap.toFixed(6)})` : '') + `\n` +
+        `- Off-slice hidden axes: ${b.cegar_off_slice.hidden_axes.join(', ')}\n` +
+        `Task: Evaluate whether a strictly tighter bound or off-slice counterexample exists at this operating point and verify with an executable script.`;
+
+      draw3D(); drawSlice(); drawMap();
+    }
+
+    function loadBundle(rawObj, sampleKey = null) {
+      const b = validateBundle(rawObj);
+      st.bundle = b;
+      const ax0 = b.axes[0], ax1 = b.axes[1];
+      const op = b.pinned_witnesses.find(p => p.kind === 'operating_point') || b.pinned_witnesses[0];
+      st.x = clamp(coordFor(op.coords, ax0), ax0.domain[0], ax0.domain[1]);
+      st.y = clamp(coordFor(op.coords, ax1), ax1.domain[0], ax1.domain[1]);
+      st.selectedPinId = op.id;
+
+      document.getElementById('hdr-title').textContent = b.theorem.title;
+      document.getElementById('hdr-sub').textContent = b.surface_grid?.z_label || `witness_bundle/v1 · topology: ${b.theorem.topology}`;
+      document.getElementById('seal-text').textContent =
+        `Math Verified (0 errors) · ${b.integrity_seal.checks_passed.toLocaleString()} checks · tol ${b.integrity_seal.tolerance.toExponential(1)} · 0 viol`;
+      document.getElementById('slice-text').textContent = `Displayed slice: ${b.theorem.slice_disclosure}`;
+      document.getElementById('grid-badge').textContent = b.surface_grid ? `${b.surface_grid.x_vals.length}×${b.surface_grid.y_vals.length} grid` : 'pin-only';
+
+      const s0 = document.getElementById('sl-ax0'), s1 = document.getElementById('sl-ax1');
+      s0.min = ax0.domain[0]; s0.max = ax0.domain[1]; s0.step = ((ax0.domain[1] - ax0.domain[0]) / 200).toPrecision(3);
+      s1.min = ax1.domain[0]; s1.max = ax1.domain[1]; s1.step = ((ax1.domain[1] - ax1.domain[0]) / 200).toPrecision(3);
+      document.getElementById('lbl-ax0').textContent = `${ax0.name} (${ax0.symbol})`;
+      document.getElementById('lbl-ax1').textContent = `${ax1.name} (${ax1.symbol})`;
+
+      // Pins
+      const pl = document.getElementById('pin-list');
+      pl.innerHTML = '';
+      document.getElementById('pin-count').textContent = String(b.pinned_witnesses.length);
+      b.pinned_witnesses.forEach(pin => {
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'pin-btn'; btn.dataset.pin = pin.id;
+        const em = extractMetrics(pin.metrics);
+        btn.innerHTML = `<span><strong>${pin.label}</strong><br/><span class="mono" style="color:var(--muted); font-size:12px;">${ax0.symbol}=${coordFor(pin.coords, ax0).toFixed(3)}, ${ax1.symbol}=${coordFor(pin.coords, ax1).toFixed(3)} → ${isNum(em.exact) ? em.exact.toFixed(3) : '—'}</span></span><span class="kind-tag">${pin.kind}</span>`;
+        btn.addEventListener('click', () => {
+          st.x = clamp(coordFor(pin.coords, ax0), ax0.domain[0], ax0.domain[1]);
+          st.y = clamp(coordFor(pin.coords, ax1), ax1.domain[0], ax1.domain[1]);
+          st.selectedPinId = pin.id;
+          updateUI();
+        });
+        pl.appendChild(btn);
+      });
+
+      // Phase boundaries
+      const pbl = document.getElementById('pb-list');
+      pbl.innerHTML = '';
+      document.getElementById('pb-count').textContent = String(b.phase_boundaries.length);
+      b.phase_boundaries.forEach(pb => {
+        const div = document.createElement('div');
+        div.className = 'subcard pb-item';
+        div.innerHTML = `<strong>${pb.label}</strong><span class="mono" style="color:var(--accent-ink);">${pb.formula}</span>`;
+        pbl.appendChild(div);
+      });
+
+      // Off-slice & thin air
+      document.getElementById('cegar-count').textContent = `${b.cegar_off_slice.hidden_axes.length} hidden axes`;
+      document.getElementById('cegar-axes').textContent = b.cegar_off_slice.hidden_axes.join(' · ');
+      document.getElementById('cegar-summary').textContent = b.cegar_off_slice.summary || 'Off-slice perturbations must be verified independently of the 2D slice.';
+      document.getElementById('thin-air-text').textContent = b.thin_air_gap;
+
+      document.querySelectorAll('.sample-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.sample === sampleKey));
+      updateUI();
+    }
+
+    // Wire UI interactions
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const next = getPal().isDark ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('visual-proof-bridge-theme', next); } catch {}
+      draw3D(); drawSlice(); drawMap();
+    });
+    document.querySelectorAll('.sample-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.getElementById('bundle-alert').classList.remove('show');
+      loadBundle(SAMPLES[btn.dataset.sample], btn.dataset.sample);
+    }));
+    document.getElementById('sl-ax0').addEventListener('input', e => { st.selectedPinId = null; st.x = parseFloat(e.target.value); updateUI(); });
+    document.getElementById('sl-ax1').addEventListener('input', e => { st.selectedPinId = null; st.y = parseFloat(e.target.value); updateUI(); });
+    document.getElementById('tog-exact').addEventListener('change', e => { st.showExact = e.target.checked; draw3D(); });
+    document.getElementById('tog-bound').addEventListener('change', e => { st.showBound = e.target.checked; draw3D(); });
+    document.getElementById('tog-base').addEventListener('change', e => { st.showBase = e.target.checked; draw3D(); });
+    document.getElementById('tog-pins').addEventListener('change', e => { st.showPins = e.target.checked; draw3D(); });
+
+    document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => {
+      const c = btn.dataset.cam;
+      if (c === 'iso') { st.yaw = -0.68; st.pitch = 0.48; st.zoom = 1.04; }
+      else if (c === 'top') { st.yaw = 0.0; st.pitch = 1.46; st.zoom = 1.12; }
+      else if (c === 'side') { st.yaw = 0.0; st.pitch = 0.08; st.zoom = 1.08; }
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b === btn));
+      draw3D();
+    }));
+
+    // 3D drag orbit (touch horizontal safe)
+    const cv3 = document.getElementById('cv-3d');
+    let d3 = null;
+    cv3.addEventListener('pointerdown', e => {
+      d3 = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch, mode: 'pending' };
+      if (e.pointerType !== 'touch') cv3.setPointerCapture(e.pointerId);
+    });
+    cv3.addEventListener('pointermove', e => {
+      if (!d3 || d3.id !== e.pointerId || d3.mode === 'scroll') return;
+      const dx = e.clientX - d3.x, dy = e.clientY - d3.y;
+      if (d3.mode === 'pending') {
+        if (Math.hypot(dx, dy) < 6) return;
+        if (d3.type === 'touch' && Math.abs(dy) > Math.abs(dx) * 1.15) { d3.mode = 'scroll'; return; }
+        d3.mode = 'orbit';
+      }
+      st.yaw = d3.yaw - dx * 0.0085;
+      if (d3.type !== 'touch') st.pitch = clamp(d3.pitch + dy * 0.0075, -0.25, 1.48);
+      draw3D();
+    });
+    cv3.addEventListener('pointerup', () => { d3 = null; });
+    cv3.addEventListener('pointercancel', () => { d3 = null; });
+
+    // 2D slice & map click/drag
+    const cvS = document.getElementById('cv-slice');
+    cvS.addEventListener('pointerdown', e => {
+      const r = cvS.getBoundingClientRect(), pw = r.width - pad2d.l - pad2d.r;
+      const t = clamp((e.clientX - r.left - pad2d.l) / pw, 0, 1);
+      const ax0 = st.bundle.axes[0];
+      st.selectedPinId = null; st.x = lerp(ax0.domain[0], ax0.domain[1], t); updateUI();
+    });
+    const cvM = document.getElementById('cv-map');
+    cvM.addEventListener('pointerdown', e => {
+      const r = cvM.getBoundingClientRect(), pw = r.width - pad2d.l - pad2d.r, ph = r.height - pad2d.t - pad2d.b;
+      const tx = clamp((e.clientX - r.left - pad2d.l) / pw, 0, 1);
+      const ty = clamp(1 - (e.clientY - r.top - pad2d.t) / ph, 0, 1);
+      const ax0 = st.bundle.axes[0], ax1 = st.bundle.axes[1];
+      const nx = lerp(ax0.domain[0], ax0.domain[1], tx), ny = lerp(ax1.domain[0], ax1.domain[1], ty);
+      // Snap to nearby pin within 14px
+      let hit = null;
+      for (const pin of st.bundle.pinned_witnesses) {
+        const px = pad2d.l + ((coordFor(pin.coords, ax0) - ax0.domain[0]) / (ax0.domain[1] - ax0.domain[0])) * pw;
+        const py = pad2d.t + (1 - (coordFor(pin.coords, ax1) - ax1.domain[0]) / (ax1.domain[1] - ax1.domain[0])) * ph;
+        if (Math.hypot(px - (e.clientX - r.left), py - (e.clientY - r.top)) <= 14) { hit = pin; break; }
+      }
+      if (hit) {
+        st.selectedPinId = hit.id; st.x = coordFor(hit.coords, ax0); st.y = coordFor(hit.coords, ax1);
+      } else {
+        st.selectedPinId = null; st.x = nx; st.y = ny;
+      }
+      updateUI();
+    });
+
+    // File upload + Drag & Drop with atomic rollback
+    async function handleFileText(txt) {
+      const alertBox = document.getElementById('bundle-alert');
+      const prev = st.bundle;
+      try {
+        loadBundle(JSON.parse(txt), null);
+        alertBox.classList.remove('show'); alertBox.textContent = '';
+      } catch (err) {
+        if (prev) st.bundle = prev;
+        alertBox.textContent = `Bundle rejected: ${err.message}`;
+        alertBox.classList.add('show');
+      }
+    }
+    document.getElementById('bundle-file').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (f) await handleFileText(await f.text());
+      e.target.value = '';
+    });
+    const dz = document.getElementById('dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('drop', async e => {
+      e.preventDefault(); dz.classList.remove('drag-over');
+      const f = e.dataTransfer?.files?.[0];
+      if (f) await handleFileText(await f.text());
+    });
+
+    // Download minimal JSON template
+    document.getElementById('btn-download-tpl').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(SAMPLES.teff_gate, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'witness_bundle_template.json'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // Copy prompt
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-copy');
+      try { await navigator.clipboard.writeText(document.getElementById('fb-text').value); btn.textContent = 'Copied ✓'; }
+      catch { btn.textContent = 'Select & Copy'; }
+      setTimeout(() => { btn.textContent = 'Copy Prompt'; }, 1500);
+    });
+
+    window.addEventListener('resize', () => { if (st.bundle) { draw3D(); drawSlice(); drawMap(); } });
+    window.__bundleViewer = { loadSample: k => loadBundle(SAMPLES[k], k), loadObject: o => loadBundle(o, null), getBundle: () => st.bundle, getProbe: () => probeEval() };
+
+    // Auto-load handed-off bundle from witness_rig.html if present in sessionStorage
+    let loadedSession = false;
+    if (window.location.search.includes('from=upload')) {
+      try {
+        const raw = sessionStorage.getItem('vpb_uploaded_bundle');
+        if (raw) {
+          sessionStorage.removeItem('vpb_uploaded_bundle');
+          loadBundle(JSON.parse(raw), null);
+          loadedSession = true;
+        }
+      } catch {}
+    }
+    if (!loadedSession) loadBundle(SAMPLES.stale_momentum, 'stale_momentum');
+  })();
+  </script>
+</body>
+</html>

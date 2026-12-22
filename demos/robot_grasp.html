@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ceramic transfer · Grasp study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e12;color:#f4f6fa;font:14px system-ui,sans-serif;display:grid;min-height:100svh;place-items:center}
+main{width:min(640px,100vw);padding:20px 0}
+header,nav,.controls,section{display:flex;align-items:center}
+header{justify-content:space-between;margin:0 3px 16px}
+h1{font-size:21px;font-weight:580;letter-spacing:-.7px;margin:0}
+#phase{display:flex;align-items:center;gap:8px;color:#ced5dc;font-size:13px}
+#phase:before{content:"";background:#ff8942;width:6px;height:6px;border-radius:50%;box-shadow:0 0 9px #ff762388}
+article{background:#14191f;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #ffffff1a,0 18px 48px #0003}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.controls{gap:12px;padding:10px 16px;border-bottom:1px solid #ffffff12}
+button{color:#adb6c0;font:500 12px system-ui;background:none;border:0;cursor:pointer;border-radius:6px;padding:6px 9px}
+button:hover,button[aria-pressed=true]{color:#fff;background:#ffffff10}
+#play{color:white;padding:5px;display:grid}
+input{flex:1;min-width:40px;margin:0;height:4px;cursor:pointer;accent-color:#ff8942}
+time,output{font:13px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+time{color:#adb6c0;font-size:12px}
+nav{gap:3px;border-left:1px solid #ffffff20;padding-left:10px}
+section{justify-content:space-around;padding:16px 0}
+section div{flex:1;padding-left:5%}
+section div+div{border-left:1px solid #ffffff16}
+label{display:block;color:#9ca9b5;font-size:12px;margin-bottom:5px}
+output{font-size:18px}
+small{color:#9ca9b5;margin-left:5px}
+@media(max-width:510px){.controls{gap:6px;padding:10px 6px}button{padding:6px}header{padding:0 10px}time span{display:none}section div{padding-left:3%}output{font-size:15px}}
+</style>
+<main>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 3px 12px;">
+<a href="index.html" style="color:#f4f6fa;text-decoration:none;font:600 12.5px system-ui,sans-serif;padding:6px 12px;border-radius:999px;background:#1a222c;border:1px solid #ffffff24;">← Playground</a>
+<span style="color:#6ee7b7;font:600 12px ui-monospace,monospace;">Verified: 0.00 mm gap · 73.8% friction · 5.40 N ≤ 12 N · 0.000 m/s² sky-hook</span>
+</div>
+<header><h1>Ceramic transfer</h1><span id="phase">Approach</span></header>
+<article>
+<canvas id="scene" width="640" height="400" aria-label="Articulated robot arm transferring a ceramic cup across a worktable. Drag to orbit."></canvas>
+<div class="controls">
+<button id="play" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path id="icon" d="M4 3h4v12H4zm6 0h4v12h-4z"/></svg></button>
+<input id="seek" type="range" min="0" max="3" step=".001" value="0" aria-label="Time in seconds">
+<time><b id="now">0.00</b><span> / 3.00</span> s</time>
+<nav aria-label="Camera"><button id="orbit" aria-pressed="true">Orbit</button><button id="top">Top</button><button id="grip">Grip</button></nav>
+</div>
+<section>
+<div><label for="height">Cup lift</label><output id="height">0.0</output><small>cm</small></div>
+<div><label for="force">Pinch per pad</label><output id="force">0.00</output><small>N</small></div>
+<div><label for="friction">Friction used</label><output id="friction">0.0</output><small>%</small></div>
+</section>
+</article>
+</main>
+<script>
+'use strict';
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>Math.sqrt(dot(a,a)), unit=a=>mul(a,1/norm(a));
+const clamp=(a,l=0,h=1)=>Math.min(h,Math.max(l,a));
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],PI=Math.PI;
+const R=.042, mass=.32, gravity=9.81, mu=.55;
+
+// A box-filtered quintic smoothstep gives C³ approach, closure,
+// load transfer and retraction with exact rest outside each phase.
+function travel(u){return u*u*u*(10+u*(-15+6*u))}
+function travelInt(u){return u**4*(2.5-3*u+u*u)}
+function horizontalInt(u){
+  return u<=0?0:u>=1?u-.5:u>.5?u-.5+travelInt(1-u):travelInt(u);
+}
+function move(t,start,end){
+  if(t<=start)return 0;
+  if(t>=end)return 1;
+  const w=.025,u=(t-start)/(end-start)*(1+2*w);
+  return clamp((horizontalInt(u)-horizontalInt(u-2*w))/(2*w));
+}
+// Symmetric minimum-jerk flight. Quintic B-spline control points
+// (metres, not sampled poses) from constrained least squares on the
+// integrated squared jerk, with 30 Hz RMS <= 7.48 and peak <= 21.65.
+// Short knots resolve the load transitions. Four repeated controls
+// enforce zero v, a and jerk at rest. At the apex x is odd about
+// the midpoint and y even, with matching derivatives through order 4.
+const knots=[0,0,0,0,0,0,.001,.006,.010,.016,.024,.032,.050,.090,.16,.30,.50,.70,.70,.70,.70,.70,.70];
+const controls=[
+  [0,0],
+  [0,0],
+  [0,0],
+  [0,0],
+  [3.391774797301128e-06,8.490566727276105e-06],
+  [3.184385985377514e-05,7.956487385904487e-05],
+  [0.0001217425882627382,0.0003066608285443376],
+  [0.0002394538851761552,0.0006003527162342093],
+  [0.0004058539307298104,0.001022721418594219],
+  [0.001060240416807995,0.002637359183660343],
+  [0.003485898956010536,0.008490474168236561],
+  [0.01285692675348529,0.02976301269012172],
+  [0.04266264671082923,0.08918230271345859],
+  [0.09418891231833709,0.1646608171010814],
+  [0.1521756667813029,0.2094908548715013],
+  [0.197391888927101,0.22056],
+  [0.22,0.22056],
+];
+// Differentiate the basis analytically, then apply de Boor's algorithm
+// to position and acceleration on the same knot span.
+function derivative(points,degree,offset){
+  return points.slice(1).map((p,i)=>{
+    const scale=degree/(knots[i+degree+1+offset]-knots[i+1+offset]);
+    return p.map((x,j)=>(x-points[i][j])*scale);
+  });
+}
+const accelerations=derivative(derivative(controls,5,0),4,1);
+function spline(t,span,points,degree){
+  const d=points.slice(span-5,span-5+degree+1).map(p=>p.slice());
+  for(let level=1;level<=degree;level++){
+    for(let j=degree;j>=level;j--){
+      const i=span-degree+j;
+      const u=(t-knots[i])/(knots[i+degree-level+1]-knots[i]);
+      for(let k=0;k<2;k++)d[j][k]=(1-u)*d[j-1][k]+u*d[j][k];
+    }
+  }
+  return d[degree];
+}
+function motion(t){
+  if(t<=.85||t>=2.25)return {cup:[t<=.85?-.22:.22,.07,.14],ax:0,ay:0};
+  const u=Math.min(t-.85,2.25-t,.7), sign=t<=1.55?1:-1;
+  let span=5;
+  while(span<controls.length-1 && u>=knots[span+1])span++;
+  const [x,y]=spline(u,span,controls,5);
+  const [ax,ay]=spline(u,span,accelerations,3);
+  return {cup:[sign*(x-.22),.07+y,.14],ax:sign*ax,ay};
+}
+function pose(time){
+  const t=clamp(time,0,3);
+  const {cup,ax,ay}=motion(t);
+  const approach=1-move(t,0,.55), retract=move(t,2.53,3);
+  const center=add(cup,[0,.071*approach+.055*retract,-.02*(approach+retract)]);
+  const gap=R+.026*(1-move(t,.55,.69)+move(t,2.39,2.53));
+  const lPad=sub(center,mul(X,gap)), rPad=add(center,mul(X,gap));
+  const wrist=add(center,[0,.134,-.078]);
+  const base=[0,0,-.22], shoulder=add(base,[0,.22,0]);
+  // Elbow-up solution in the vertical plane of the yawed shoulder.
+  const d=sub(wrist,shoulder), length=norm(d), dir=unit(d);
+  const up=unit(sub(Y,mul(dir,dir[1])));
+  const along=(.34**2-.30**2+length**2)/(2*length);
+  const elbow=add(shoulder,add(mul(dir,along),mul(up,Math.sqrt(.34**2-along**2))));
+
+  // Each side carries half the vertical load (zero net torque).
+  // Opposed normals are pinchForceN ± m*ax/2. Allow margin even
+  // on the less loaded side. Table carries weight during handoff.
+  const loaded=clamp(move(t,.69,.84)-move(t,2.26,2.39));
+  const tangential=mass*(gravity+ay), differential=mass*ax/2;
+  const required=1.35*tangential/(2*mu)+Math.hypot(differential,.005);
+  // Preload for the endpoint acceleration envelope (3.4 vertical,
+  // 1.35 lateral, m/s²), then blend into instantaneous load control.
+  const preload=1.35*mass*(gravity+3.4)/(2*mu)+mass*1.35/2;
+  const blend=move(Math.min(t-.85,2.25-t),.025,.105);
+  const pinchForceN=loaded*(preload+(required-preload)*blend);
+  const state={base,shoulder,elbow,wrist,lPad,rPad,cup,cupTilt:0,pinchForceN};
+  return {state,usage:pinchForceN>0?loaded**2*tangential/(2*mu*pinchForceN):0};
+}
+window.getState=t=>pose(t).state;
+
+// Software triangle rasterizer. Four depth samples per canvas pixel,
+// independent of browser GPU support or device pixel ratio.
+const $=id=>document.getElementById(id), canvas=$('scene');
+const ctx=canvas.getContext('2d',{alpha:false});
+const W=640,H=400, SW=W*2, SH=H*2;
+const depth=new Float32Array(SW*SH), color=new Uint32Array(SW*SH);
+const pixels=new Uint8ClampedArray(W*H*4), frame=new ImageData(pixels,W,H);
+const floorX=new Float32Array(W*H), floorZ=new Float32Array(W*H);
+const ground=new Uint32Array(W*H);
+const bloom=new Float32Array(W*H);
+let camera=[66,21,1.65], eye,right,up,forward,focal,prevView='';
+function setView(s){
+  const [az,el,dist]=camera, a=az*PI/180,e=el*PI/180;
+  forward=[-Math.sin(a)*Math.cos(e),-Math.sin(e),-Math.cos(a)*Math.cos(e)];
+  right=[Math.cos(a),0,-Math.sin(a)]; up=cross(right,forward);
+  const close=travel(clamp((1.15-dist)/.5));
+  const focus=add(mul([0,.244,-.039],1-close),mul(add(s.cup,[0,.034,-.025]),close));
+  eye=sub(focus,mul(forward,dist));
+  // Widen the lens on nearby whole-arm views. Return to the
+  // longer lens as the focus shifts onto the contact patches.
+  focal=1460-(1-close)*Math.max(0,1460-885*dist);
+  const key=[...eye,...forward,...right].join();
+  if(key!==prevView){drawFloor();prevView=key}
+}
+function project(p){
+  const d=sub(p,eye), z=dot(d,forward), q=focal/z;
+  return [W+q*dot(d,right),H-q*dot(d,up),1/z];
+}
+const pack=(r,g,b)=>(Math.min(r,255)<<16)|(Math.min(g,255)<<8)|Math.min(b,255);
+function drawFloor(){
+  // Ray/plane intersections keep the grid and the two engraved
+  // placement circles registered to the same perspective as the arm.
+  for(let j=0,k=0;j<H;j++){
+    const v=(H-2*j-1)/focal,dy=forward[1]+v*up[1];
+    const d=dy<-.0001?-eye[1]/dy:100;
+    const px=d*2/focal, spread=px/Math.max(.1,-dy);
+    const dx=d*right[0],dz=d*right[2];
+    const ox=eye[0]+d*(forward[0]+v*up[0]),oz=eye[2]+d*(forward[2]+v*up[2]);
+    for(let i=0;i<W;i++,k++){
+      const u=(i*2+1-W)/focal, x=ox+dx*u, z=oz+dz*u;
+      floorX[k]=x;floorZ[k]=z;
+      const r2=x*x+z*z, falloff=1/(1+2.6*r2);
+      const gridX=x*10, gridZ=z*10;
+      const minor=Math.min(Math.abs(2*gridX-Math.round(2*gridX)),Math.abs(2*gridZ-Math.round(2*gridZ)))*.05;
+      const major=Math.min(Math.abs(gridX-Math.round(gridX)),Math.abs(gridZ-Math.round(gridZ)))*.1;
+      const width=.00065+spread*.5;
+      const grid=(clamp(1-major/width)*16+clamp(1-minor/width)*6)*clamp(.006/spread);
+      const vignette=1-.23*((u*2)**2+(v*3)**2);
+      let light=(.32+falloff*(.84+grid*.032))*vignette;
+      const baseR=Math.sqrt(x*x+(z+.22)**2);
+      light*=1-.67*clamp(1-(baseR-.095)*22)**2-.15/(1+35*baseR**2);
+      const tx=Math.abs(x)-.22,tz=z-.14, radius=Math.sqrt(tx*tx+tz*tz);
+      let amber=0;
+      if(radius<.083){
+        const near=Math.min(Math.abs(tx),Math.abs(tz));
+        light+=.95*clamp(1-Math.abs(radius-.059)/width)*clamp((near-.009)*650);
+        amber=clamp(1-(near-.001)/width)*clamp(1-(Math.abs(radius-.062)-.006)/width);
+      }
+      const noise=(((i*191+j*337+i*j*17)&255)/255-.5)*2;
+      ground[k]=pack(7+29*light+amber*174+noise,10+38*light+amber*72+noise,15+46*light+amber*16+noise);
+    }
+  }
+}
+function composite(s){
+  const x=s.cup[0],h=s.cup[1]-.07, softness=.008+h*.29;
+  const opacity=.66/(1+h*20), wx=s.wrist[0], wz=s.wrist[2];
+  for(let j=0,k=0;j<H;j++){
+    for(let i=0;i<W;i++,k++){
+      const n=2*(j*SW+i);
+      let bg=ground[k];
+      const dx=floorX[k]-x,dz=floorZ[k]-.14;
+      if(Math.abs(dx)<.38 && dz<.18 && dz>-.48){
+        const r=Math.sqrt(dx*dx+dz*dz);
+        const tight=opacity*clamp(1-(r-.038)/softness)**2;
+        const cast=((dx-.03-h*.18)**2+(dz+.019+h*.13)**2)/(.004+h*.06);
+        const arm=((floorX[k]-wx)**2+(floorZ[k]-wz)**2)/.023;
+        const f=1-tight-.31/(1+cast*cast)/(1+9*h)-.21/(1+arm*arm);
+        const shade=Math.max(.09,f);
+        bg=pack((bg>>16)*shade,((bg>>8)&255)*shade,(bg&255)*shade);
+      }
+      const a=color[n]||bg,b=color[n+1]||bg,c=color[n+SW]||bg,d=color[n+SW+1]||bg;
+      const rb=(a&0xff00ff)+(b&0xff00ff)+(c&0xff00ff)+(d&0xff00ff);
+      if((a|b|c|d)&0x1000000){
+        // Scatter only the visible, depth-tested edges of each pad.
+        for(let y=Math.max(-6,-j);y<=Math.min(6,H-1-j);y++){
+          for(let x=Math.max(-6,-i);x<=Math.min(6,W-1-i);x++){
+            bloom[k+y*W+x]+=Math.max(0,1-(x*x+y*y)/38)**3;
+          }
+        }
+      }
+      pixels[k*4]=rb>>18;pixels[k*4+1]=((a&65280)+(b&65280)+(c&65280)+(d&65280))>>10;
+      pixels[k*4+2]=(rb&1023)>>2;pixels[k*4+3]=255;
+    }
+  }
+  if(s.pinchForceN>0){
+    for(let k=0;k<bloom.length;k++){
+      if(!bloom[k])continue;
+      const intensity=Math.min(15,bloom[k])*s.pinchForceN;
+      pixels[4*k]+=intensity;pixels[4*k+1]+=intensity*.41;pixels[4*k+2]+=intensity*.08;
+    }
+  }
+  ctx.putImageData(frame,0,0);
+}
+function triangle(a,b,c){
+  const ax=a[0],ay=a[1],bx=b[0]-ax,by=b[1]-ay,cx=c[0]-ax,cy=c[1]-ay;
+  const det=bx*cy-by*cx;
+  if(Math.abs(det)<.00001||a[2]<=0||b[2]<=0||c[2]<=0)return;
+  const x0=Math.max(0,Math.ceil(Math.min(ax,b[0],c[0])-.5)),x1=Math.min(SW-1,Math.floor(Math.max(ax,b[0],c[0])-.5));
+  const y0=Math.max(0,Math.ceil(Math.min(ay,b[1],c[1])-.5)),y1=Math.min(SH-1,Math.floor(Math.max(ay,b[1],c[1])-.5));
+  const du=cy/det,dv=-by/det;
+  for(let y=y0;y<=y1;y++){
+    let u=(x0+.5-ax)*du-(y+.5-ay)*cx/det;
+    let v=(x0+.5-ax)*dv+(y+.5-ay)*bx/det;
+    for(let x=x0,k=y*SW+x0;x<=x1;x++,k++,u+=du,v+=dv){
+      if(u<-.000001||v<-.000001||u+v>1.000001)continue;
+      const w=1-u-v,z=w*a[2]+u*b[2]+v*c[2];
+      if(z<=depth[k])continue;
+      depth[k]=z;
+      color[k]=pack(w*a[3]+u*b[3]+v*c[3],w*a[4]+u*b[4]+v*c[4],w*a[5]+u*b[5]+v*c[5])|a[6];
+    }
+  }
+}
+function quad(a,b,c,d){triangle(a,b,c);triangle(c,d,a)}
+// Base reflectance, specular weight and roughness exponent.
+const alloy=[174,187,198,62,24], white=[221,228,228,52,30], steel=[90,109,124,98,42];
+const dark=[35,44,56,39,24], black=[12,17,23,16,26], rubber=[26,28,31,8,18];
+const orange=[249,93,19,40,24], clay=[245,229,200,58,70], glaze=[54,138,146,57,60];
+const keyLight=unit([.35,.83,.55]), fill=unit([-.85,.4,.24]), rim=unit([-.12,.52,-.9]);
+function vertex(p,n,m,ao=1){
+  const q=project(p),v=unit(sub(eye,p));
+  const f=Math.max(0,dot(n,v)), k=Math.max(0,dot(n,keyLight)), l=Math.max(0,dot(n,fill)), r=Math.max(0,dot(n,rim));
+  const amb=.36+.13*n[1], light=amb+.6*k+.27*l+.32*r;
+  const h=Math.max(0,dot(n,unit(add(v,keyLight))));
+  let shine=m[3]*(h**m[4]+.58*Math.max(0,dot(n,unit(add(v,fill))))**(m[4]*.6)+.62*(1-f)**4);
+  if(m===clay||m===glaze){
+    // Long softbox reflections in the fired glaze.
+    const rx=2*f*n[0]-v[0],rz=2*f*n[2]-v[2];
+    const strip=Math.max(0,.28*rx+.96*rz)/Math.max(.001,Math.hypot(rx,rz));
+    const strip2=Math.max(0,.78*rx-.625*rz)/Math.max(.001,Math.hypot(rx,rz));
+    shine+=(58*strip**96+41*strip2**52)*(1-Math.abs(n[1]));
+    const d=Math.min(norm(sub(p,currentPose.lPad)),norm(sub(p,currentPose.rPad)));
+    ao*=1-.4*clamp((.046-d)/.03);
+  }
+  const edge=(1-f)**3*(12+55*r);
+  const glow=m[5]||0;
+  q.push(ao*(m[0]*(light+.055*k)+shine+edge*.74)+glow,
+         ao*(m[1]*light+shine+edge)+glow*.37,
+         ao*(m[2]*(light+.1*l+.12*r)+shine+edge*1.19)+glow*.09,glow>0?0x1000000:0);
+  return q;
+}
+const circles=new Map();
+function circle(N){
+  if(!circles.has(N))circles.set(N,Array.from({length:N},(_,i)=>[Math.cos(2*PI*i/N),Math.sin(2*PI*i/N)]));
+  return circles.get(N);
+}
+// Turn a radius profile around an arbitrary shaft. Each row specifies
+// axial position, radius, then the material and occlusion of its span.
+function lathe(p,axis,rows,N=32){
+  const ex=unit(cross(axis,Math.abs(axis[1])<.9?Y:X)),ey=cross(axis,ex);
+  const dirs=circle(N).map(([c,s])=>add(mul(ex,c),mul(ey,s)));
+  let ring;
+  for(let j=0;j<rows.length;j++){
+    const [x,r]=rows[j],center=add(p,mul(axis,x));
+    const next=dirs.map(d=>add(center,mul(d,r)));
+    if(j){
+      const [prev,rad,m,ao=1]=rows[j-1],dx=x-prev,dr=r-rad;
+      if(m){
+        const a=[],b=[];
+        for(let i=0;i<N;i++){
+          const normal=unit(sub(mul(dirs[i],dx),mul(axis,dr)));
+          a.push(vertex(ring[i],normal,m,ao));
+          b.push(vertex(next[i],normal,m,rows[j][4]??ao));
+        }
+        for(let i=0;i<N;i++){const k=(i+1)%N;quad(a[i],a[k],b[k],b[i])}
+      }
+    }
+    ring=next;
+  }
+}
+function cylinder(p,axis,len,r,m,bevel=.0015,N=24){
+  const h=len/2,b=Math.min(bevel,h*.75,r*.6);
+  lathe(p,axis,[[-h,0,m],[-h,r-b,m],[-h+b,r,m],[h-b,r,m],[h,r-b,m],[h,0]],N);
+}
+function box(p,size,m,axes=[X,Y,Z]){
+  const v=axes.map((a,i)=>mul(a,size[i]*.5));
+  for(let i=0;i<3;i++){
+    const a=v[(i+1)%3],b=v[(i+2)%3];
+    for(const sign of [-1,1]){
+      const center=add(p,mul(v[i],sign)), normal=mul(axes[i],sign);
+      if(dot(normal,sub(eye,center))<0)continue;
+      const pt=(u,w)=>vertex(add(center,add(mul(a,u),mul(b,w))),normal,m);
+      quad(pt(-1,-1),pt(-1,1),pt(1,1),pt(1,-1));
+    }
+  }
+}
+
+function pedestal(p){
+  lathe(p,Y,[
+    [0,.094,black,.52],[.007,.099,dark],[.018,.099,steel],[.022,.095,dark],
+    [.022,.078,black,.62],[.027,.078,alloy],[.033,.074,alloy],
+    [.104,.065,white],[.11,.06,steel],[.11,.054,black],
+    [.12,.054,orange],[.13,.054,dark],[.135,.058,dark],[.149,.058,steel],
+    [.153,.053,dark],[.153,0]],48);
+  for(const [c,s] of circle(8)){
+    const b=add(p,[.087*c,.024,.087*s]);
+    cylinder(b,Y,.005,.0055,steel,.0007,8);
+    cylinder(add(b,[0,.0025,0]),Y,.001,.0028,black,.0002,6);
+  }
+  for(const [c,s] of circle(32)){
+    const radial=[c,0,s];
+    box(add(p,[.054*c,.115,.054*s]),[.002,.007,.001],steel,[cross(Y,radial),Y,radial]);
+  }
+}
+function bearing(p,axis,r){
+  // Paired machined covers, sealing rings, recessed output shaft.
+  const h=r*1.05;
+  cylinder(p,axis,h*2,r,dark,.006,40);
+  for(const side of [-1,1]){
+    const n=mul(axis,side),at=f=>add(p,mul(n,h+f*r));
+    lathe(at(-.14),n,[
+      [0,r*1.012,orange],[r*.109,r*1.012,orange],[r*.14,r*.955,black],
+      [r*.14,r*.78,steel],[r*.186,r*.73,steel],[r*.186,r*.61,dark],
+      [r*.194,r*.57,dark],[r*.194,r*.33,black],[r*.215,r*.29,alloy],
+      [r*.215,r*.19,steel],[r*.226,r*.175,steel],[r*.226,0]],32);
+    if(dot(sub(eye,p),n)>0){
+      const t=cross(Y,n);
+      for(const [c,s] of circle(6)){
+        const pos=add(at(.057),mul(add(mul(Y,c),mul(t,s)),r*.46));
+        cylinder(pos,n,.0018,r*.064,black,.0003,6);
+      }
+    }
+  }
+}
+function link(a,b,axis,r){
+  const dir=unit(sub(b,a)),L=norm(sub(b,a)),f=cross(axis,dir);
+  const at=t=>add(a,mul(dir,t));
+  lathe(a,dir,[
+    [.024,r*.83,dark,.4],[.054,r*.98,steel,.75],[.059,r*1.06,steel],
+    [.068,r*1.06,black],[.071,r,alloy],[.082,r*1.04,white],
+    [L-.088,r*.84,alloy],[L-.08,r*.8,dark],[L-.075,r*.8,orange],
+    [L-.062,r*.8,steel],[L-.055,r*.82,dark],[L-.02,r*.7,null,.45]],40);
+  // Inset service rails with an amber index stripe, both sides.
+  for(const sign of [-1,1]){
+    const normal=mul(axis,sign), mid=add(at(L*.48),mul(normal,r*.92));
+    const tangent=unit(sub(dir,mul(normal,.2*r/(L-.17))));
+    const outside=unit(cross(tangent,f));
+    const axes=[f,tangent,outside];
+    box(mid,[r*.53,L-.174,.004],steel,axes);
+    box(add(mid,mul(normal,.0021)),[r*.34,L-.19,.002],dark,axes);
+    box(add(add(mid,mul(normal,.0033)),mul(tangent,-.023)),[r*.1,.046,.001],orange,axes);
+  }
+}
+function arm(s){
+  const axis=unit(cross(Y,sub(s.wrist,s.shoulder)));
+  pedestal(s.base);
+  cylinder(add(s.base,[0,.176,0]),Y,.072,.046,dark,.006);
+  link(s.shoulder,s.elbow,axis,.042);
+  link(s.elbow,s.wrist,axis,.036);
+  bearing(s.shoulder,axis,.064);
+  bearing(s.elbow,axis,.056);
+  bearing(s.wrist,axis,.038);
+}
+function gripper(s){
+  const w=s.wrist, rail=add(w,[0,-.086,0]);
+  lathe(w,Y,[[-.079,.027,steel],[-.071,.031,dark],[-.061,.031,orange],
+    [-.056,.031,alloy],[-.05,.028,alloy],[-.026,.028,black],[-.02,.025]],32);
+  box(rail,[.177,.031,.034],dark);
+  for(const side of [-1,1]){
+    const end=add(rail,[side*.091,0,0]);
+    cylinder(end,X,.002,.012,dark,.0004,24);
+    cylinder(add(end,[side*.001,0,0]),X,.002,.007,steel,.0004,8);
+    cylinder(add(end,[side*.002,0,0]),X,.002,.004,black,.0004,6);
+  }
+  box(add(rail,[0,0,.017]),[.166,.015,.002],black);
+  for(const sign of [-1,1]){
+    box(add(rail,[0,sign*.009,.018]),[.168,.003,.003],steel);
+    box(add(rail,[sign*.088,0,0]),[.006,.032,.035],alloy);
+  }
+  const force=s.pinchForceN;
+  const luminous=[52+43*force,41+21*force,26,10,15,49*force];
+  for(const sign of [-1,1]){
+    const pad=sign<0?s.lPad:s.rPad;
+    const at=(x,y,z)=>add(pad,[sign*x,y,z]);
+    // Each carriage slides on the rear rail. All finger offsets
+    // are measured outward from the silicone contact plane.
+    box(at(.013,.046,-.063),[.022,.036,.016],alloy);
+    box(at(.013,.019,-.057),[.016,.05,.019],steel);
+    box(at(.013,.034,-.046),[.014,.008,.004],orange);
+    cylinder(at(.013,.051,-.0545),Z,.002,.004,dark,.0005,8);
+    box(at(.013,0,-.024),[.015,.024,.081],dark);
+    box(at(.0205,0,-.023),[.002,.012,.068],steel);
+    cylinder(at(.022,0,-.05),X,.003,.004,black,.0004,8);
+    cylinder(at(.022,0,0),X,.004,.008,black,.0006,20);
+    cylinder(at(.024,0,0),X,.001,.005,steel,.0003,8);
+    // Flat circular pad caps at exactly ±R when loaded.
+    cylinder(at(.004,0,0),X,.008,.021,rubber,.001,40);
+    cylinder(at(.008,0,0),X,.004,.0216,luminous,.0006,40);
+    cylinder(at(.011,0,0),X,.004,.0205,dark,.001,32);
+  }
+}
+function ceramic(p){
+  const coffee=[49,24,15,6,60], crema=[133,69,30,15,40], inner=[190,161,123,26,48];
+  lathe(p,Y,[
+    [-.07,0,clay,.5],[-.07,.032,glaze,.6],[-.067,.033,glaze,.76],
+    [-.065,.036,glaze],[-.061,.039,glaze],[-.051,.041,glaze],
+    [-.037,.042,glaze],[-.032,.042,clay],[-.029,.042,glaze],[-.026,.042,clay],
+    [-.018,.042,clay],[0,.042,clay],[.018,.042,clay],[.034,.042,clay],[.045,.042,clay],[.065,.042,clay],[.0685,.0418,clay],
+    [.07,.0405,clay],[.07,.0388,clay],[.0685,.0377,inner],
+    [.06,.0377,inner,.65],[.057,.0377,crema,.48],[.056,.0365,coffee],
+    [.0555,.034,coffee],[.0555,0]],72);
+  // Light reflected in the raised meniscus.
+  const shine=[213,155,97,20,20], surface=add(p,[0,.0563,0]);
+  for(const [start,len,r] of [[2.52,1.32,.035],[.1,.66,.033]]){
+    const point=(a,d)=>vertex(add(surface,[d*Math.cos(a),0,d*Math.sin(a)]),Y,shine);
+    for(let i=0;i<20;i++){
+      const a=start+len*i/20,b=start+len*(i+1)/20;
+      quad(point(a,r),point(b,r),point(b,r-.0013*Math.sin((i+1)*PI/20)),point(a,r-.0013*Math.sin(i*PI/20)));
+    }
+  }
+}
+let currentPose;
+function draw(t){
+  const {state:s,usage}=pose(t);
+  currentPose=s;setView(s);depth.fill(0);color.fill(0);bloom.fill(0);
+  arm(s);gripper(s);ceramic(s.cup);
+  composite(s);
+  $('now').textContent=t.toFixed(2);$('seek').value=t;
+  $('height').textContent=((s.cup[1]-.07)*100).toFixed(1);
+  $('force').textContent=s.pinchForceN.toFixed(2);
+  $('friction').textContent=(100*usage).toFixed(1);
+  const phase=direction>0?t<.55?'Approach':t<.69?'Close':t<.85?'Preload':t<1.28?'Lift':t<1.82?'Transfer':t<2.25?'Lower':t<2.53?'Release':'Retract':
+    t>2.53?'Approach':t>2.39?'Close':t>2.25?'Preload':t>1.82?'Lift':t>1.28?'Transfer':t>.85?'Lower':t>.55?'Release':'Retract';
+  $('phase').textContent=phase;
+}
+let playing=true, time=0, last=null, direction=1;
+function playback(on){
+  playing=on;last=null;
+  $('icon').setAttribute('d',on?'M4 3h4v12H4zm6 0h4v12h-4z':'M4 2l12 7-12 7z');
+  $('play').setAttribute('aria-label',on?'Pause':'Play');
+}
+window.renderAt=t=>{
+  playback(false);
+  time=clamp(t,0,3);direction=1;
+  draw(time);
+};
+window.setCamera=(az,el,dist)=>{
+  camera=[az,clamp(el,0,90),Math.max(.22,dist)];
+  for(const id of ['orbit','top','grip'])$(id).setAttribute('aria-pressed',id===(dist<.95?'grip':el===90?'top':'orbit'));
+  draw(time);
+};
+function tick(ms){
+  if(playing){
+    if(last!==null){
+      time+=direction*Math.min(.1,(ms-last)/1000);
+      if(time>=3){time=6-time;direction=-1}
+      if(time<=0){time=-time;direction=1}
+    }
+    last=ms;draw(time);
+  }
+  requestAnimationFrame(tick);
+}
+function bind(){
+  $('play').onclick=()=>playback(!playing);
+  $('seek').oninput=e=>window.renderAt(Number(e.target.value));
+  $('orbit').onclick=()=>window.setCamera(66,21,1.65);
+  $('top').onclick=()=>window.setCamera(0,90,1.61);
+  $('grip').onclick=()=>window.setCamera(22,20,.56);
+  let drag=null;
+  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...camera]};
+  canvas.onpointermove=e=>{
+    if(drag)window.setCamera(drag[2]-(e.clientX-drag[0])*.55,drag[3]+(e.clientY-drag[1])*.5,camera[2]);
+  };
+  canvas.onlostpointercapture=()=>drag=null;
+  canvas.onwheel=e=>{
+    e.preventDefault();window.setCamera(camera[0],camera[1],clamp(camera[2]*Math.exp(e.deltaY*.001),.35,3));
+  };
+  requestAnimationFrame(tick);
+}
+bind();
+</script>
+</html>

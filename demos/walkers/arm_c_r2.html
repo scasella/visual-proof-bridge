@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stride · Motion study</title>
+<style>
+body{margin:0;display:grid;place-items:center;min-height:100vh;background:#121c26}
+canvas{width:min(640px,100vw);height:auto;display:block}
+</style>
+<canvas width="640" height="400" aria-label="Articulated walking study"></canvas>
+<script>
+'use strict';
+const {sin,cos,PI,sqrt,max,min,hypot}=Math, speed=.71;
+const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,s)=>a.map(v=>v*s),
+ sub=(a,b)=>add(a,mul(b,-1)), unit=a=>mul(a,1/hypot(...a)),
+ cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a],
+ mix=(a,b,t)=>add(a,mul(sub(b,a),t));
+// Blend bounded jerk with minimum-jerk quintic travel, keeping C2 endpoints.
+function travel(u){
+ if(u<=0)return 0;
+ if(u>=1)return 1;
+ if(u>.5)return 1-travel(1-u);
+ const bounded=(16/3)*(u**3-2*max(0,u-.25)**3);
+ return .32*bounded+.68*u**3*(10-15*u+6*u*u);
+}
+function lift(x,width){
+ return max(0,cos(PI*.5*min(1,Math.abs(x)/width)))**3;
+}
+window.getPose=function(t){
+ const w=PI*t, bob=.025*cos(2*w+.675), z=speed*t-.15*sin(2*w+.675)/(2*PI),
+ x=-.038*cos(w), pelvis=[x,1.013+bob,z],
+ chest=[.72*x,pelvis[1]+.445,z+.04], head=[.42*x,chest[1]+.28,z+.063],
+ p={pelvis,chest,head};
+ for(const s of [-1,1]){
+  const k=s<0?'l':'r', q=t-(s<0?1:0), d=q-2*Math.floor((q+1)/2),
+  yaw=.10*sin(w), turn=-.135*sin(w-.12);
+  const H=p[k+'Hip']=add(pelvis,[s*.103*cos(yaw),0,s*.103*sin(yaw)]);
+  // Staggered heel and toe clearance curves determine pitch of a rigid shoe.
+  const ty=.016+.136*lift(d-.057,.725), ay=.082+.156*lift(d+.107,.753),
+   tz=speed*(t-d-1+2*travel(.5+(d-.014)/1.02))+.150,
+   T=p[k+'Toe']=[s*.084,ty,tz],
+   A=p[k+'Ankle']=[T[0],ay,tz-sqrt(.185**2+.066**2-(ay-ty)**2)];
+  const axis=sub(A,H), pole=unit(cross(axis,[1,0,0]));
+  p[k+'Knee']=add(mix(H,A,.5),mul(pole,sqrt(max(0,.481**2-(hypot(...axis)/2)**2))));
+  const S=p[k+'Shoulder']=add(chest,[s*.207*cos(turn),.026,s*.207*sin(turn)]);
+  const angle=-.19-s*.31*sin(w-.16), fore=angle+.42-s*.18*sin(w-.25);
+  const E=p[k+'Elbow']=add(S,[s*.03,-.30*cos(angle),.30*sin(angle)]);
+  p[k+'Hand']=add(E,[-s*.014,-.297*cos(fore),.297*sin(fore)]);
+ }
+ return p;
+};
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const W=640,N=W*400,depth=new Float32Array(N),pixels=new Uint8ClampedArray(N*4);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+let az=.87,el=.23,dist=4.2,manual=false;
+window.setCamera=function(azimDeg,elevDeg,distance){
+ az=azimDeg*PI/180;el=elevDeg*PI/180;dist=distance;
+};
+function paint(t){
+ const p=window.getPose(t),target=[0,.9,speed*t],
+ back=[sin(az)*cos(el),sin(el),cos(az)*cos(el)],
+ right=[cos(az),0,-sin(az)],up=cross(back,right),eye=add(target,mul(back,dist));
+ const focal=720, X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
+ depth.fill(Infinity);
+ // Intersect camera rays with the floor. Filter lines by their screen footprint.
+ const shadows=[];
+ for(const k of ['l','r']){
+  const a=p[k+'Ankle'],b=p[k+'Toe'];
+  // Sample along the outsole. Contact tightens and darkens the penumbra.
+  const heel=add(a,[0,-.082,0]),toe=add(b,[0,-.016,0]);
+  for(let i=0;i<=4;i++){
+   const [x,y,z]=mix(heel,toe,i/4),gap=max(0,y);
+   shadows.push([x,z,1/(.0055+.075*gap),.78*Math.exp(-19*gap)]);
+  }
+ }
+ function line(x,w){return max(0,1-Math.abs(x-Math.round(x))/w)}
+ for(let j=0;j<400;j++){
+  const v=(199.5-j)/focal,d=-eye[1]/(v*up[1]-back[1]),w=d/focal;
+  for(let i=0;i<W;i++){
+   const idx=j*W+i,o=4*idx;
+   let l=0,g=0;
+   if(d>0&&d<35){
+    depth[idx]=d;
+    const u=(i-319.5)/focal,x=eye[0]+d*(u*right[0]+v*up[0]-back[0]),
+     z=eye[2]+d*(u*right[2]+v*up[2]-back[2]),r=x*x+(z-target[2])**2;
+    const fade=1/(1+.17*r),width=w*(1+d*.48);
+    g=fade*(22*max(line(4*x,4*width),line(4*z,4*width))+15*max(line(x,width),line(z,width)));
+    l=fade*47;
+    if(r<1.6){
+     let shade=.55*Math.exp(-5*r);
+     for(let k=0;k<shadows.length;k++){
+      const s=shadows[k],q=((x-s[0])**2+(z-s[1])**2)*s[2];
+      if(q<7)shade+=s[3]*Math.exp(-q);
+     }
+     const factor=Math.exp(-shade);
+     l=(l+34)*factor-34;g*=factor;
+    }
+   }
+   pixels[o]=19+.62*l+.65*g;pixels[o+1]=31+.86*l+.9*g;
+   pixels[o+2]=44+l+g;pixels[o+3]=255;
+  }
+ }
+ // Transform each ray into unit sphere space and solve for its nearest hit.
+ function oval(c,a,b,h,color,frame=[X,Y,Z]){
+  const delta=sub(c,eye),z=dot(delta,back)*-1,r=max(a,b,h);
+  if(z+r<.01)return;
+  const cx=320+focal*dot(delta,right)/z,cy=200-focal*dot(delta,up)/z,
+   rad=Math.ceil((focal+max(Math.abs(cx-320),Math.abs(cy-200)))*r/max(.001,z-r));
+  const axes=frame.map((v,i)=>mul(v,1/[a,b,h][i]));
+  const local=v=>axes.map(ax=>dot(ax,v));
+  const O=local(mul(delta,-1)),D=local(mul(back,-1)),U=local(mul(right,1/focal)),V=local(mul(up,1/focal));
+  const C=dot(O,O)-1;
+  for(let j=max(0,Math.floor(cy-rad));j<min(400,cy+rad);j++){
+   const v=199.5-j;
+   for(let i=max(0,Math.floor(cx-rad));i<min(W,cx+rad);i++){
+    const u=i-319.5,k=j*W+i;
+    const x=D[0]+U[0]*u+V[0]*v,y=D[1]+U[1]*u+V[1]*v,zr=D[2]+U[2]*u+V[2]*v;
+    const A=x*x+y*y+zr*zr,B=x*O[0]+y*O[1]+zr*O[2],disc=B*B-A*C;
+    if(disc<0)continue;
+    const d=(-B-sqrt(disc))/A;
+    if(d<=0||d>=depth[k])continue;
+    depth[k]=d;
+    const q=O[0]+d*x,s=O[1]+d*y,m=O[2]+d*zr;
+    const nx=q*axes[0][0]+s*axes[1][0]+m*axes[2][0],
+     ny=q*axes[0][1]+s*axes[1][1]+m*axes[2][1],nz=q*axes[0][2]+s*axes[1][2]+m*axes[2][2],
+     inv=1/sqrt(nx*nx+ny*ny+nz*nz),light=(-.5*nx+.74*ny+.45*nz)*inv,
+     facing=max(0,(nx*back[0]+ny*back[1]+nz*back[2])*inv),
+     edge=(1-facing)**3,highlight=68*max(0,2*light*facing-(-.5*back[0]+.74*back[1]+.45*back[2]))**18,
+     l=.40+.12*ny*inv+.62*max(0,light),o=k*4;
+    pixels[o]=color[0]*l+highlight+25*edge;
+    pixels[o+1]=color[1]*(l+.04)+highlight+47*edge;
+    pixels[o+2]=color[2]*(l+.09)+highlight+65*edge;
+   }
+  }
+ }
+ const white=[231,231,222],dark=[29,39,49],steel=[61,77,88],orange=[255,92,19];
+ function limb(a,b,r,color,length=.55,at=.5){
+  const y=unit(sub(b,a)),z=unit(cross(X,y));
+  oval(mix(a,b,at),r,hypot(...sub(b,a))*length,r*1.08,color,[cross(y,z),y,z]);
+ }
+ const {pelvis:P,chest:Q,head:H}=p;
+ function frame(l,r){const x=unit(sub(r,l));return [x,Y,cross(x,Y)]}
+ const hips=frame(p.lHip,p.rHip),shoulders=frame(p.lShoulder,p.rShoulder);
+ limb(P,Q,.107,dark);
+ oval(P,.164,.115,.116,white,hips);
+ oval(mix(P,Q,.21),.135,.04,.108,orange,hips);
+ oval(mix(P,Q,.75),.174,.208,.119,white,shoulders);
+ oval(Q,.205,.12,.13,white,shoulders);
+ oval(add(Q,mul(shoulders[2],.129)),.044,.044,.01,dark,shoulders);
+ oval(add(Q,mul(shoulders[2],.138)),.03,.03,.006,orange,shoulders);
+ limb(Q,H,.065,dark);
+ oval(H,.114,.14,.122,white);
+ oval(add(H,[0,.003,.053]),.111,.081,.097,[8,18,26]);
+ for(const s of [-1,1]){
+  oval(add(H,[s*.043,.008,.14]),.012,.021,.008,[55,244,255]);
+  oval(add(H,[s*.109,0,-.008]),.018,.05,.05,orange);
+  const k=s<0?'l':'r',[h,b,a,f,u,e,m]=['Hip','Knee','Ankle','Toe','Shoulder','Elbow','Hand'].map(j=>p[k+j]);
+  oval(h,.08,.081,.08,dark);
+  limb(h,b,.073,steel);
+  limb(h,b,.092,white,.46,.45);
+  oval(b,.072,.073,.073,dark);
+  oval(add(b,[s*.066,0,0]),.012,.038,.038,orange);
+  limb(b,a,.05,steel);
+  limb(b,a,.069,white,.45,.44);
+  oval(a,.052,.052,.052,dark);
+  const dir=unit(sub(f,a)),orth=cross(dir,X),
+   forward=unit(add(mul(dir,.185),mul(orth,.066))),vertical=cross(forward,X),
+   shoe=[X,vertical,forward];
+  oval(mix(a,f,.46),.063,.043,.115,white,[X,orth,dir]);
+  oval(add(a,mul(vertical,-.037)),.057,.045,.062,steel,shoe);
+  oval(add(f,mul(forward,-.09)),.066,.016,.118,dark,shoe);
+  oval(add(f,mul(forward,-.044)),.062,.016,.07,steel,shoe);
+  oval(u,.079,.082,.081,orange);
+  limb(u,e,.045,dark);
+  limb(u,e,.06,white,.402,.54);
+  oval(e,.052,.052,.052,dark);
+  limb(e,m,.04,steel);
+  limb(e,m,.055,white,.414,.45);
+  limb(e,m,.046,dark,.255,1.07);
+  oval(add(m,[-s*.033,0,.031]),.022,.038,.021,steel);
+ }
+ ctx.putImageData(new ImageData(pixels,W,400),0,0);
+}
+window.renderAt=function(t){manual=true;paint(t)};
+let start;
+function animate(now){
+ if(manual)return;
+ start??=now;
+ paint((now-start)/1000);
+ requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>

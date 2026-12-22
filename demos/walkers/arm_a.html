@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride • 02</title>
+<style>
+body{margin:0;background:#091321;display:grid;min-height:100vh;place-items:center}
+canvas{display:block;width:min(640px,100vw);height:auto}
+</style>
+<canvas id="scene" width="640" height="400" aria-label="Articulated robot walking across a ground grid"></canvas>
+<script>
+(()=>{
+'use strict';
+const ctx=document.getElementById('scene').getContext('2d');
+const {sin,cos,PI,sqrt,hypot}=Math;
+const add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k);
+const sub=(a,b)=>add(a,mul(b,-1)), mix=(a,b,u)=>add(a,mul(sub(b,a),u));
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const unit=a=>mul(a,1/hypot(...a));
+const ease=u=>u*u*u*(10+u*(-15+6*u));
+window.getPose=t=>{
+  const phase=PI*(t-.06), swing=cos(phase), speed=.56;
+  const pelvis=[-.032*sin(phase),.914-.025*cos(2*phase),speed*t];
+  const chest=add(pelvis,[0,.485,.034]);
+  const p={pelvis,chest,head:add(chest,[0,.268,.018])};
+  for(const side of [-1,1]){
+    const id=side<0?'l':'r';
+    const clock=t-(side+1)/2, stride=Math.floor(clock/2)*2;
+    const u=Math.max(0,(clock-stride-1.12)/.88);
+    // Lift before advancing, then settle onto the next fixed footprint.
+    const progress=ease(Math.max(0,Math.min(1,(u-.12)/.76)));
+    const lift=.122*sin(PI*u)**2;
+    const ankle=[side*.092,.08+lift,speed*(t-clock+stride+.56+2*progress)];
+    const pitch=-.21*sin(2*PI*u)*sin(PI*u)**2;
+    const toe=add(ankle,[0,.19*sin(pitch)-.08*cos(pitch),.19*cos(pitch)+.08*sin(pitch)]);
+    const yaw=.16*swing;
+    const hip=add(pelvis,[side*.104*cos(yaw),0,-side*.104*sin(yaw)]);
+    // Equal 45 cm segments. Project forward onto the knee bend plane.
+    const axis=sub(ankle,hip), n=unit(axis);
+    const bend=unit(sub([0,0,1],mul(n,n[2])));
+    const knee=add(mix(hip,ankle,.5),mul(bend,sqrt(.45**2-dot(axis,axis)/4)));
+    const shoulder=add(chest,[side*.206*cos(yaw),.019,side*.206*sin(yaw)]);
+    const angle=side*.38*swing-.14;
+    const elbow=add(shoulder,[side*.032,-.29*cos(angle),.29*sin(angle)]);
+    const flex=angle+.33+.1*side*swing;
+    const hand=add(elbow,[0,-.31*cos(flex),.31*sin(flex)]);
+    for(const [name,pos] of Object.entries({Hip:hip,Knee:knee,Ankle:ankle,Toe:toe,Shoulder:shoulder,Elbow:elbow,Hand:hand}))
+      p[id+name]=pos;
+  }
+  return p;
+};
+let camera,manual=false,time=0;
+window.setCamera=(azimDeg,elevDeg,dist)=>{
+  const a=azimDeg*PI/180,e=elevDeg*PI/180;
+  camera={right:[cos(a),0,-sin(a)],up:[-sin(a)*sin(e),cos(e),-cos(a)*sin(e)],
+    view:[sin(a)*cos(e),sin(e),cos(a)*cos(e)],dist};
+  if(manual)draw(time);
+};
+const pearl=['#faffff','#b9d4df','#4b687e'],dark=['#536b83','#22334b','#091224'],
+ orange=['#ffcf76','#ff7536','#972c22'],light=['#dbffff','#51fffa','#00a9ce'];
+function draw(t){
+  time=t;
+  const p=window.getPose(t),{right,up,view,dist}=camera;
+  const center=[p.pelvis[0],.89,p.pelvis[2]];
+  function project(v){
+    const d=sub(v,center),depth=dist-dot(d,view),k=735/depth;
+    return [320+k*dot(d,right),200-k*dot(d,up),depth,k];
+  }
+  function gradient(g,colors){
+    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+    return g;
+  }
+  ctx.fillStyle=gradient(ctx.createRadialGradient(320,175,10,320,190,390),['#23435a','#13273d','#091321']);
+  ctx.fillRect(0,0,640,400);
+  function line(a,b,color,w){
+    ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);
+    ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();
+  }
+  const base=Math.floor(center[2]*2);
+  for(let i=-18;i<=18;i++)for(let j=base-18;j<=base+18;j++){
+    const a=project([i/2,0,j/2]);
+    if(a[2]<.2)continue;
+    const fade=Math.max(0,1-hypot(i,j-center[2]*2)/17);
+    if(!fade)continue;
+    for(const x of [0,1]){
+      const b=project([(i+x)/2,0,(j+1-x)/2]);
+      if(b[2]>.2) line(a,b,'rgba(113,193,222,'+fade*.31+')',(x?j:i)%2?.55:1);
+    }
+  }
+  function shadow(v,w,l,opacity){
+    const [x,,z]=v;
+    ctx.save();
+    const o=project([x,0,z]),a=project([x+w,0,z]),b=project([x,0,z+l]);
+    ctx.transform(a[0]-o[0],a[1]-o[1],b[0]-o[0],b[1]-o[1],o[0],o[1]);
+    ctx.fillStyle=gradient(ctx.createRadialGradient(0,0,0,0,0,1),['rgba(0,5,16,'+opacity+')','rgba(0,5,16,0)']);
+    ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  shadow(p.pelvis,.66,.86,.55);
+  const parts=[];
+  function ball(v,r,c){
+    const [x,y,d,k]=project(v),s=r*k;
+    if(d<=0)return;
+    parts.push([d,()=>{
+      ctx.fillStyle=gradient(ctx.createRadialGradient(x-s*.38,y-s*.48,0,x,y,s),c);
+      ctx.beginPath();ctx.arc(x,y,s,0,2*PI);ctx.fill();
+    }]);
+  }
+  // Rounded tapered shells with lighting across the projected shaft.
+  function shell(a,b,r,s,c){
+    const [x,y,d,k]=project(a),[X,Y,D,K]=project(b);
+    if(Math.min(d,D)<=0)return;
+    parts.push([(d+D)/2,()=>{
+      const len=hypot(X-x,Y-y),R=r*k,S=s*K,m=Math.max(R,S);
+      ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(Y-y,X-x));
+      ctx.fillStyle=gradient(ctx.createLinearGradient(0,-m,0,m),[c[2],c[1],c[0],c[1],c[2]]);
+      ctx.beginPath();ctx.arc(0,0,R,PI/2,PI*1.5);
+      ctx.arc(len,0,S,-PI/2,PI/2);ctx.closePath();ctx.fill();ctx.restore();
+    }]);
+  }
+  const {pelvis:h,chest:c,head:f}=p;
+  shell(p.lHip,p.rHip,.084,.084,dark);
+  shell(h,c,.081,.11,dark);
+  shell(mix(h,c,.12),mix(h,c,.24),.109,.1,orange);
+  shell(mix(h,c,.52),c,.114,.157,pearl);
+  shell(p.lShoulder,p.rShoulder,.069,.069,dark);
+  shell(c,f,.059,.054,dark);
+  ball(f,.124,pearl);
+  const offset=(x,y,z)=>add(f,[x,y,z]);
+  shell(offset(-.053,0,.084),offset(.053,0,.084),.056,.056,dark);
+  shell(offset(-.045,.003,.139),offset(.045,.003,.139),.009,.009,light);
+  ball(add(c,[0,-.018,.145]),.044,dark);
+  ball(add(c,[0,-.018,.177]),.024,light);
+  for(const id of ['l','r']){
+    const [hip,k,a,to,s,e,b]=['Hip','Knee','Ankle','Toe','Shoulder','Elbow','Hand'].map(n=>p[id+n]);
+    const sign=id==='l'?-1:1;
+    ball(offset(sign*.117,0,0),.036,orange);
+    shadow(mix(a,to,.4),.155,.27,.88*Math.exp(-10*(a[1]-.08)));
+    for(const [start,end,r,R,color] of [[hip,k,.083,.063,pearl],[k,a,.065,.042,pearl],[s,e,.058,.044,orange],[e,b,.052,.035,pearl]]){
+      shell(start,end,r*.65,R*.77,dark);
+      shell(mix(start,end,.23),mix(start,end,.77),r,R,color);
+    }
+    ball(s,.076,pearl);ball(e,.048,dark);ball(b,.055,dark);
+    ball(k,.066,dark);ball(add(k,[sign*.054,0,0]),.027,orange);
+    ball(a,.046,dark);
+    const heel=add(a,[0,-.034,-.034]),front=add(to,[0,.04,-.025]);
+    shell(heel,front,.046,.04,dark);
+    shell(a,add(front,[0,.023,-.012]),.055,.042,orange);
+  }
+  parts.sort((a,b)=>b[0]-a[0]).forEach(part=>part[1]());
+}
+window.renderAt=t=>{manual=true;draw(t)};
+window.setCamera(35,18,4.2);
+function animate(ms){
+  if(manual)return;
+  draw(ms/1000);requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+})();
+</script>
+</html>

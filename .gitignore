@@ -1,0 +1,16 @@
+# Local verification screenshots (regenerated on demand by verify/verify_all.py)
+verify/shots/
+
+# Python bytecode & virtual environments
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Optional local Hugging Face / MLX model weights cache
+data/qwen35_08b_4bit/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.tmp

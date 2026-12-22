@@ -1,0 +1,9 @@
+# Core dependencies for verify/verify_all.py, verify/measure_walkers.py, and verify/generate_walker_hooks.py
+numpy>=1.26
+pillow>=10.0
+playwright>=1.45
+
+# Optional dependencies for reproducing real Qwen3.5-0.8B measurements (verify/measure_qwen35_deltanet.py):
+# torch>=2.3
+# transformers>=4.51
+# safetensors>=0.4

@@ -1,0 +1,158 @@
+{
+  "axes": [
+    {
+      "domain": [
+        0,
+        1.5
+      ],
+      "name": "alpha",
+      "symbol": "α"
+    },
+    {
+      "domain": [
+        0,
+        0.99
+      ],
+      "name": "beta",
+      "symbol": "β"
+    }
+  ],
+  "cegar_off_slice": {
+    "hidden_axes": [
+      "Curvature schedule alpha_t at beta=1/4 and tau=1. Period two is stable for all stable pairs. Repeating (1/20,7/10,7/10,7/10) gives per-step radius 1.01164386526956.",
+      "Joint (alpha_t,tau_t) schedule at beta=1/4. Repeating ((3/2,0),(7/10,1)) gives per-step radius 1.15522095319792.",
+      "Delay schedule tau_t at alpha=3/5 and beta=0. Repeating (1,2,2,0) gives per-step radius 1.00985340654897."
+    ]
+  },
+  "integrity_seal": {
+    "bound_violations": 0,
+    "checks_passed": 124303,
+    "tolerance": 1e-12,
+    "verified": true
+  },
+  "phase_boundaries": [
+    {
+      "formula": "alpha + beta = 1",
+      "id": "stability",
+      "label": "Unit spectral radius"
+    },
+    {
+      "formula": "alpha = (1-beta)^2/4",
+      "id": "critical",
+      "label": "Double root"
+    },
+    {
+      "formula": "alpha = 1/4",
+      "id": "baseline",
+      "label": "Baseline cusp"
+    },
+    {
+      "formula": "beta = (1-4*alpha + sqrt(1-4*alpha))/2, 0 < alpha < 1/4",
+      "id": "tie",
+      "label": "Positive momentum ties stale GD"
+    },
+    {
+      "formula": "beta = 0",
+      "id": "zero",
+      "label": "Zero momentum"
+    }
+  ],
+  "pinned_witnesses": [
+    {
+      "coords": {
+        "alpha": 0.75,
+        "beta": 0.25
+      },
+      "id": "cliff",
+      "kind": "extremal",
+      "label": "Marginal stability",
+      "metrics": {
+        "B_disc": 1.4056247497997998,
+        "B_quad": 1.0,
+        "anchor_bound": 1.4056247497997998,
+        "bound": 1.0,
+        "disc_residual": 0.4056247497997998,
+        "exact": 1.0,
+        "lower_bound": 1.0,
+        "quad_residual": 0.0,
+        "rho0": 0.8660254037844386,
+        "rho_minus_rho0": 0.1339745962155614,
+        "value": 1.0
+      }
+    },
+    {
+      "coords": {
+        "alpha": 0.09,
+        "beta": 0.3
+      },
+      "id": "win",
+      "kind": "operating_point",
+      "label": "Stable momentum gain",
+      "metrics": {
+        "B_disc": 0.8302775637731995,
+        "B_quad": 0.926672361630754,
+        "anchor_bound": 0.8302775637731995,
+        "bound": 0.926672361630754,
+        "disc_residual": 0.0,
+        "exact": 0.8302775637731995,
+        "lower_bound": 0.65,
+        "quad_residual": 0.09639479785755445,
+        "rho0": 0.9,
+        "rho_minus_rho0": -0.06972243622680052,
+        "value": 0.8302775637731995
+      }
+    },
+    {
+      "coords": {
+        "alpha": 0.09,
+        "beta": 0.4
+      },
+      "id": "cusp",
+      "kind": "singularity",
+      "label": "Unique optimal momentum at alpha = 0.09",
+      "metrics": {
+        "B_disc": 0.7,
+        "B_quad": 0.7,
+        "anchor_bound": 0.7,
+        "bound": 0.7,
+        "disc_residual": 0.0,
+        "exact": 0.7,
+        "lower_bound": 0.7,
+        "quad_residual": 0.0,
+        "rho0": 0.9,
+        "rho_minus_rho0": -0.20000000000000007,
+        "value": 0.7
+      }
+    },
+    {
+      "coords": {
+        "alpha": 0.35,
+        "beta": 0.4
+      },
+      "id": "loss",
+      "kind": "counterexample",
+      "label": "Stable momentum slowdown",
+      "metrics": {
+        "B_disc": 1.2099019513592784,
+        "B_quad": 0.8660254037844386,
+        "anchor_bound": 1.2099019513592784,
+        "bound": 0.8660254037844386,
+        "disc_residual": 0.34387654757483976,
+        "exact": 0.8660254037844386,
+        "lower_bound": 0.8660254037844386,
+        "quad_residual": 0.0,
+        "rho0": 0.5916079783099616,
+        "rho_minus_rho0": 0.274417425474477,
+        "value": 0.8660254037844386
+      }
+    }
+  ],
+  "schema_version": "witness_bundle/v1",
+  "theorem": {
+    "id": "stale_heavy_ball_unit_delay",
+    "slice_disclosure": "Constant scalar alpha in (0,1.5], beta in [0,0.99], unit delay, exact noiseless dynamics. Zero is an excluded alpha limit. The rate is the worst asymptotic state factor.",
+    "title": "Frozen spectral radius of one-step stale heavy-ball momentum",
+    "topology": "scalar_manifold_2d"
+  },
+  "thin_air_gap": "Frozen rates do not certify arbitrary schedules, noisy gradients, finite precision, nonquadratic losses or finite-time transients."
+}
