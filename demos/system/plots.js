@@ -65,7 +65,7 @@
   }
   const corners = (val, i, j) => [val(i, j), val(i + 1, j), val(i + 1, j + 1), val(i, j + 1)];
   /** Fill a region and close the hairline seams between its cells. */
-  function flood(ctx, path, color) { ctx.fillStyle = color; ctx.fill(path); ctx.strokeStyle = color; ctx.lineWidth = .8; ctx.stroke(path); }
+  function flood(ctx, path, color) { ctx.fillStyle = color; ctx.fill(path); ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.stroke(path); }
 
   // ---------------------------------------------------------------- marks
   /** The probe looks the same everywhere: the slider handle, lifted onto the plot. */
@@ -272,19 +272,21 @@
       const list = [], late = [], notes = [], solid = [];
       const scene = {
         ctx, w, h, P, at, flat, small,
-        /** Solid surface over lattices xs, ys. sign(i, j) > 0 picks `pos`, otherwise `neg`; the edge between them is cut exactly. */
-        sheet(xs, ys, z, { sign, pos, neg, alpha = 1, mesh = 5, bias = 0 }) {
-          const nx = xs.length - 1, ny = ys.length - 1, V = [];
-          for (let j = 0; j <= ny; j++) { const r = []; for (let i = 0; i <= nx; i++) { const p = world(xs[i], ys[j], z(i, j)), q = pw(p); r.push({ w: p, x: q.x, y: q.y, far: q.far, s: sign ? sign(i, j) : 1 }); } V.push(r); }
+        /**
+         * Solid surface over lattices xs, ys. sign(i, j) > 0 picks `pos`, otherwise `neg`, and the edge between them is cut
+         * exactly. xs may also be one array per row, to line the lattice up with a crease. For more than two outcomes pass bands: [{ sign, color }], first match wins, with `neg` for what is left.
+         */
+        sheet(xs, ys, z, { sign, pos, neg = pos, bands = sign ? [{ sign, color: pos }] : [], alpha = 1, mesh = 5, bias = 0 }) {
+          const row = Array.isArray(xs[0]) ? xs : ys.map(() => xs), nx = row[0].length - 1, ny = ys.length - 1, V = [];
+          for (let j = 0; j <= ny; j++) { const r = []; for (let i = 0; i <= nx; i++) { const p = world(row[j][i], ys[j], z(i, j)), q = pw(p); r.push({ w: p, x: q.x, y: q.y, far: q.far, s: bands.map(b => b.sign(i, j)) }); } V.push(r); }
           for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
             const c = [V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i]];
-            const ux = c[1].w[0] - c[0].w[0], uz = c[1].w[2] + c[2].w[2] - c[0].w[2] - c[3].w[2], vy = c[3].w[1] - c[0].w[1], vz = c[3].w[2] + c[2].w[2] - c[0].w[2] - c[1].w[2];
-            let nX = -uz / 2 * vy, nY = -ux * vz / 2, nZ = ux * vy; const nl = Math.hypot(nX, nY, nZ) || 1;
+            const d = (p, q) => [0, 1, 2].map(k => q.w[k] - p.w[k]), u = d(c[0], c[2]), v = d(c[1], c[3]);
+            const nX = u[1] * v[2] - u[2] * v[1], nY = u[2] * v[0] - u[0] * v[2], nZ = u[0] * v[1] - u[1] * v[0], nl = Math.hypot(nX, nY, nZ) || 1;
             const lit = clamp((nX * LIGHT[0] + nY * LIGHT[1] + nZ * LIGHT[2]) / nl, 0, 1), far = (c[0].far + c[1].far + c[2].far + c[3].far) / 4 + bias;
-            const a = [], b = [];
-            for (let e = 0; e < 4; e++) { const p = c[e], q = c[(e + 1) % 4]; (p.s > 0 ? a : b).push(p); if ((p.s > 0) !== (q.s > 0)) { const u = p.s / (p.s - q.s), r = { x: lerp(p.x, q.x, u), y: lerp(p.y, q.y, u) }; a.push(r); b.push(r); } }
-            if (a.length > 2) list.push({ far, poly: a, fill: shade(pos, lit, alpha, P) });
-            if (b.length > 2) list.push({ far, poly: b, fill: shade(neg, lit, alpha, P) });
+            let rest = c;
+            bands.forEach((band, k) => { const [a, b] = split(rest, k); if (a.length > 2) list.push({ far, poly: a, fill: shade(band.color, lit, alpha, P) }); rest = b; });
+            if (rest.length > 2) list.push({ far, poly: rest, fill: shade(neg, lit, alpha, P) });
           }
           if (mesh) {
             const ink = P.dark ? 'rgba(255,255,255,.17)' : 'rgba(9,20,26,.2)';
@@ -294,15 +296,15 @@
           for (let j = 0; j <= ny; j += 2) for (let i = 0; i <= nx; i += 2) solid.push([V[j][i].x, V[j][i].y]);
         },
         /** See-through net over the same lattices. where(i, j), if given, is positive where the net exists; its edge is cut exactly. */
-        net(xs, ys, z, { color, width = 1.2, alpha = .8, step = 3, bias = 0, where }) {
-          const nx = xs.length - 1, ny = ys.length - 1, V = ys.map((y, j) => xs.map((x, i) => at(x, y, z(i, j))));
+        net(xs, ys, z, { color, width = 1.2, alpha = .8, step = 3, stepY = step, bias = 0, where }) {
+          const V = ys.map((y, j) => (Array.isArray(xs[0]) ? xs[j] : xs).map((x, i) => at(x, y, z(i, j)))), nx = V[0].length - 1, ny = ys.length - 1;
           const part = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), far: lerp(a.far, b.far, t) });
           const put = (j0, i0, j1, i1) => {
             let a = V[j0][i0], b = V[j1][i1];
             if (where) { const u = where(i0, j0), v = where(i1, j1); if (u <= 0 && v <= 0) return; if (u <= 0) a = part(a, b, u / (u - v)); else if (v <= 0) b = part(a, b, u / (u - v)); }
             list.push(segment(a, b, color, width, bias, alpha));
           };
-          for (let j = 0; j <= ny; j += step) for (let i = 0; i < nx; i++) put(j, i, j, i + 1);
+          for (let j = 0; j <= ny; j += stepY) for (let i = 0; i < nx; i++) put(j, i, j, i + 1);
           for (let i = 0; i <= nx; i += step) for (let j = 0; j < ny; j++) put(j, i, j + 1, i);
         },
         /** Curve through data points [a, b, c], hidden where the surface is in front of it. */
@@ -359,6 +361,16 @@
       return { at, w, h, mid };
     }
     return { render };
+  }
+  /** Cut a polygon where its k-th value crosses zero: [positive part, rest]. */
+  function split(poly, k) {
+    const a = [], b = [];
+    poly.forEach((p, e) => {
+      const q = poly[(e + 1) % poly.length], u = p.s[k], v = q.s[k];
+      (u > 0 ? a : b).push(p);
+      if ((u > 0) !== (v > 0)) { const t = u / (u - v), r = { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), s: p.s.map((m, i) => lerp(m, q.s[i], t)) }; a.push(r); b.push(r); }
+    });
+    return [a, b];
   }
   const segment = (a, b, color, width, bias = 0, alpha = 1) => ({ a, b, color, width, alpha, far: (a.far + b.far) / 2 + bias });
   function shade(c, lit, alpha, P) {

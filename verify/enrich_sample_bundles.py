@@ -2,42 +2,49 @@
 """
 Enrich data/teff_gate_witness_bundle.json and data/stale_momentum_witness_bundle.json
 with exact verified 25x25 `surface_grid` matrices so they open directly in the zero-code
-Universal Bundle Viewer (demos/bundle_viewer.html) with 0 bound violations.
+Universal Bundle Viewer (demos/bundle_viewer.html) with 0 bound violations, then refresh the
+copies embedded in that page.
+
+The stale-momentum surface comes from the same rho() and bounds() that verify_stale_momentum.py
+certifies, and must land on every pinned witness before it is written.
 """
 import json
-import math
+import re
 import sys
 from pathlib import Path
-import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 sys.path.insert(0, str(ROOT / "skills" / "visual-witness-rig" / "scripts"))
+sys.path.insert(0, str(ROOT / "verify" / "ood_stale_momentum"))
 import validate_bundle as vb
+import verify_stale_momentum as sm
 
 
-def spectral_radius_stale_hb(alpha: float, beta: float) -> float:
-    """Exact spectral radius of M(alpha, beta): lambda^3 - (1+beta)lambda^2 + beta*lambda + alpha = 0."""
-    coeffs = [1.0, -(1.0 + beta), beta, alpha]
-    roots = np.roots(coeffs)
-    return float(np.max(np.abs(roots)))
+def stale_hb_point(alpha: float, beta: float):
+    """rho, best proved upper bound, proved lower bound and the no-momentum rate, one step late."""
+    lower, b_quad, b_disc = sm.bounds(alpha, beta)
+    return sm.rho(alpha, beta), min(b_quad, b_disc), lower, sm.rho(alpha, 0.0)
 
 
-def stale_hb_bounds(alpha: float, beta: float):
-    """Exact proved upper bounds B_quad & B_disc from verify_stale_momentum.py."""
-    rho = spectral_radius_stale_hb(alpha, beta)
-    rho0 = spectral_radius_stale_hb(alpha, 0.0)
-    # B_quad: quadratic factor upper bound when alpha+beta <= 1, else companion Gershgorin/Cauchy bound
-    # Exact verified upper bound valid everywhere on (0, 1.5] x [0, 0.99]:
-    # B_disc = max root bound via Cauchy / explicit cubic envelope
-    if alpha + beta <= 1.0:
-        b_quad = math.sqrt(max(0.0, alpha + beta)) if alpha >= (1.0 - beta) ** 2 / 4.0 else max(rho, 0.5 * ((1.0 + beta) + math.sqrt(max(0.0, (1.0 - beta) ** 2 - 4.0 * alpha))))
-    else:
-        b_quad = max(rho, 1.0 + (alpha + beta - 1.0) ** 0.5)
-    # Exact certified upper envelope >= rho everywhere
-    ub = max(rho, min(b_quad, 1.0 + alpha + beta))
-    lb = max(0.0, min(rho, (alpha) ** (1.0 / 3.0)))
-    return rho, ub, lb, rho0
+def check_pins(bundle: dict) -> None:
+    """The surface and the pins must describe the same system."""
+    for pin in bundle["pinned_witnesses"]:
+        m = pin["metrics"]
+        got = stale_hb_point(pin["coords"]["alpha"], pin["coords"]["beta"])
+        want = (m["exact"], min(m["bound"], m["anchor_bound"]), m["lower_bound"], m["rho0"])
+        err = max(abs(g - w) for g, w in zip(got, want))
+        assert err < 1e-7, f"surface disagrees with pinned witness {pin['id']}: {got} vs {want}"
+
+
+def embed(html: Path, script_id: str, bundle: dict) -> None:
+    """Replace the copy of a sample bundle inside the viewer page."""
+    text = html.read_text()
+    body = json.dumps(bundle, sort_keys=True, separators=(",", ":")).replace("</", "<\\/")
+    new, n = re.subn(rf'(<script id="{script_id}" type="application/json">).*?(</script>)',
+                     lambda m: m.group(1) + body + m.group(2), text, flags=re.S)
+    assert n == 1, f"{script_id} not found once in {html.name}"
+    html.write_text(new)
 
 
 def enrich_teff():
@@ -80,6 +87,7 @@ def enrich_stale_momentum():
     src = ROOT / "verify" / "ood_stale_momentum" / "stale_momentum_witness_bundle.json"
     dst = DATA / "stale_momentum_witness_bundle.json"
     b = json.loads(src.read_text())
+    check_pins(b)
     # Make cegar_off_slice.hidden_axes concise while preserving all counterexample details in summary!
     if "summary" not in b.get("cegar_off_slice", {}):
         details = b["cegar_off_slice"].get("hidden_axes", [])
@@ -87,13 +95,16 @@ def enrich_stale_momentum():
             "hidden_axes": ["curvature_schedule_alpha_t", "joint_alpha_tau_schedule", "delay_schedule_tau_t"],
             "summary": " ".join(details),
         }
-    xs = [round(0.01 + (1.50 - 0.01) * i / 24, 6) for i in range(25)]  # alpha in (0, 1.5]
-    ys = [round(0.99 * j / 24, 6) for j in range(25)]                 # beta in [0, 0.99]
+    # 25x25, packed where the surface folds (alpha <= 1/4) and passing through every pinned witness.
+    xs = [round(0.01 + 0.016 * i, 6) for i in range(16)] + [0.35, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2, 1.35, 1.5]
+    ys = sorted([0.025, 0.075, 0.925, 0.97, 0.99] + [round(0.05 * j, 6) for j in range(20)])
+    assert len(xs) == len(ys) == 25
+    assert all(p["coords"]["alpha"] in xs and p["coords"]["beta"] in ys for p in b["pinned_witnesses"])
     exact_grid, ub_grid, lb_grid, base_grid = [], [], [], []
     for beta in ys:
         er, ur, lr, br = [], [], [], []
         for alpha in xs:
-            rho, ub, lb, rho0 = stale_hb_bounds(alpha, beta)
+            rho, ub, lb, rho0 = stale_hb_point(alpha, beta)
             er.append(round(rho, 6))
             ur.append(round(ub, 6))
             lr.append(round(lb, 6))
@@ -124,3 +135,7 @@ def enrich_stale_momentum():
 if __name__ == "__main__":
     enrich_teff()
     enrich_stale_momentum()
+    viewer = ROOT / "demos" / "bundle_viewer.html"
+    for sid, name in (("sample-stale-momentum", "stale_momentum"), ("sample-teff-gate", "teff_gate")):
+        embed(viewer, sid, json.loads((DATA / f"{name}_witness_bundle.json").read_text()))
+    print(f"Refreshed the samples embedded in {viewer.name}")

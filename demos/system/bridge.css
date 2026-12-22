@@ -147,6 +147,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* A variable, set the way a mathematician sets it. */
 .v { font-family: var(--mathface); font-size: 1.09em; letter-spacing: 0; white-space: nowrap; }
 sub, sup { font-size: max(.74em, 12px); line-height: 0; }
+[hidden] { display: none !important; }
+.nw { white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 .mono, code { font-family: var(--mono); font-size: .92em; letter-spacing: -.01em; }
 

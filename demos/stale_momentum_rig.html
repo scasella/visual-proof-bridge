@@ -3,259 +3,178 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stale-Gradient Heavy-Ball Momentum — Visual Witness Rig (OOD Test A)</title>
+  <title>Momentum with stale gradients · Visual Proof Bridge</title>
+  <meta name="description" content="See where momentum still speeds up training when gradients arrive one step late, and how four safe settings can blow up when cycled." />
+  <link rel="icon" href="system/mark.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="system/bridge.css" />
+  <link rel="stylesheet" href="system/explorer.css" />
+  <script src="system/bridge.js"></script>
+  <script src="system/plots.js"></script>
   <style>
-    :root {
-      --bg: #f6f7f9; --fg: #0f172a; --surface: #ffffff; --surface-2: #f1f5f9;
-      --line: #d5dde7; --muted: #475569; --accent: #1d4ed8; --accent-ink: #1d4ed8; --accent-fg: #ffffff;
-      --ok: #047857; --ok-bg: #dcfce7; --ok-ink: #065f46;
-      --warn: #c2410c; --warn-bg: #ffedd5; --warn-ink: #9a3412;
-      --bad: #b91c1c; --bad-bg: #fee2e2; --bad-ink: #991b1b;
-      --c1: #0369a1; --c2: #6d28d9; --teal: #0f766e;
-      --shadow: 0 1px 2px rgba(15,23,42,0.05), 0 4px 14px rgba(15,23,42,0.04);
-      color-scheme: light;
-    }
-    :root[data-theme="dark"] {
-      --bg: #0b111b; --fg: #f1f5f9; --surface: #121a28; --surface-2: #1a2436;
-      --line: #2b394e; --muted: #94a3b8; --accent: #2563eb; --accent-ink: #60a5fa; --accent-fg: #ffffff;
-      --ok: #34d399; --ok-bg: rgba(16,185,129,0.18); --ok-ink: #6ee7b7;
-      --warn: #fb923c; --warn-bg: rgba(245,158,11,0.18); --warn-ink: #fde68a;
-      --bad: #f87171; --bad-bg: rgba(239,68,68,0.20); --bad-ink: #fecaca;
-      --c1: #38bdf8; --c2: #c4b5fd; --teal: #2dd4bf;
-      --shadow: 0 2px 8px rgba(0,0,0,0.35); color-scheme: dark;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; font-size: 14px; line-height: 1.48; }
-    .wrap { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
-    .subcard { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
-    header { padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    h1 { margin: 0; font-size: 18px; font-weight: 700; }
-    .subtitle { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
-    .seal-bar { width: 100%; padding-top: 8px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
-    .seal-inline { display: inline-flex; align-items: center; gap: 7px; color: var(--fg); font-weight: 600; }
-    .seal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
-    .btn { padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-size: 12.5px; font-weight: 600; cursor: pointer; }
-    .btn:hover { border-color: var(--accent-ink); }
-    .btn-primary, .tour-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-    .intro { padding: 11px 15px; border-left: 4px solid var(--accent); font-size: 13.5px; }
-    .tour-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-    .tour-steps { display: flex; flex-wrap: wrap; gap: 8px; }
-    .tour-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .tour-callout { padding: 9px 12px; border-radius: 8px; background: var(--surface-2); border-left: 3px solid var(--accent); font-size: 13px; }
-    .banner { padding: 12px 15px; border-left: 4px solid var(--ok); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-    .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-    .workspace { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr); gap: 12px; align-items: start; }
-    @media (max-width: 1040px) { .workspace { grid-template-columns: 1fr; } }
-    .stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-    .panel-head { padding: 9px 13px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .panel-title { font-size: 13.5px; font-weight: 700; }
-    .panel-hint { font-size: 12px; color: var(--muted); }
-    .canvas-3d-box { width: 100%; height: 370px; }
-    .canvas-2d-box { width: 100%; height: 225px; }
-    canvas { display: block; width: 100%; height: 100%; }
-    .views-2d { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 720px) { .views-2d { grid-template-columns: 1fr; } }
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 8px 13px; border-top: 1px solid var(--line); font-size: 12px; }
-    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
-    .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-    .pad { padding: 13px 14px; display: flex; flex-direction: column; gap: 10px; }
-    .srow { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; }
-    .sval { color: var(--accent-ink); font-weight: 700; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .kpi { padding: 8px 10px; }
-    .k-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .k-val { font-size: 15.5px; font-weight: 700; margin-top: 2px; }
-    .k-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    textarea { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); font-size: 12px; resize: none; }
-    details.drawer { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-    details.drawer > summary { list-style: none; padding: 11px 14px; cursor: pointer; font-weight: 700; font-size: 13.5px; display: flex; justify-content: space-between; }
-    details.drawer > summary::-webkit-details-marker { display: none; }
-    .drawer-body { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
+    .sw.three { background: linear-gradient(90deg, var(--ok) 33%, var(--gold) 33% 67%, var(--bad) 67%); }
+    #cv-run { width: 100%; height: 176px; }
+    #cv-cycle { width: 100%; height: 150px; margin: 8px 0 12px; }
+    .between { position: absolute; inset: 0; }
+    .bar-track .span { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--c1) 42%, transparent) 0 2px, transparent 2px 6px); border-left: 3px solid var(--c2); border-right: 3px solid var(--c1); min-width: 6px; }
+    .bar-track .lim { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="card">
-      <div style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <a href="index.html" class="btn" style="text-decoration:none; border-radius:999px;">← Playground</a>
-        <a href="bundle_viewer.html" class="btn" style="text-decoration:none;">Universal Bundle Viewer →</a>
+  <script>VPB.masthead('momentum')</script>
+
+  <main class="wrap">
+    <div class="tool-head">
+      <div>
+        <h1>Does momentum survive stale gradients?</h1>
+        <p class="lead">Momentum normally makes training converge faster. When gradients arrive just one step late, as in asynchronous or pipelined SGD, almost all of that advantage goes. Height here is the convergence rate <span class="v">ρ</span>, the share of the error left after each step: lower is faster, and above 1 training blows up.</p>
+      </div>
+      <div class="seal-side">
+        <span class="seal"><span id="seal-dot" class="seal-dot" aria-hidden="true"></span><span id="seal-short" class="seal-short">Math verified (0 errors)</span></span>
+        <span id="seal-text" class="num"></span>
+        <span class="num">Slice shown: <b>gradients exactly one step late</b></span>
+      </div>
+    </div>
+
+    <section class="tour" aria-label="Guided tour">
+      <div class="tour-steps">
+        <button type="button" data-tour="1" class="tour-btn active"><span class="tour-num">1</span> Where momentum helps</button>
+        <button type="button" data-tour="2" class="tour-btn"><span class="tour-num">2</span> The sweet spot</button>
+        <button type="button" data-tour="3" class="tour-btn"><span class="tour-num">3</span> Safe settings that blow up</button>
+      </div>
+      <div class="tour-say">
+        <p id="tour-callout"></p>
+        <button id="btn-tour-next" type="button" class="btn">Next: the sweet spot</button>
+      </div>
+    </section>
+
+    <div class="work">
+      <div class="col">
+        <section class="panel stage o1" aria-label="Convergence rate landscape">
+          <div id="banner" class="verdict-row" role="status" aria-live="polite">
+            <span id="v-pill" class="badge badge-ok">Momentum helps</span>
+            <span id="v-text" class="say"></span>
+            <span id="v-note" class="aside"></span>
+          </div>
+          <div class="view-bar">
+            <span class="panel-hint">Lower is faster. Where the net floats above the surface, momentum helps. Drag to turn, click to probe.</span>
+            <div class="seg" role="group" aria-label="Camera">
+              <button id="cam-iso" type="button" aria-pressed="true">Corner</button><button id="cam-cusp" type="button" aria-pressed="false">Valley</button><button id="cam-top" type="button" aria-pressed="false">Top</button>
+            </div>
+          </div>
+          <canvas id="cv-3d" class="cv-3d" role="img" aria-label="3D surface of convergence rate over step size and momentum. Arrow keys turn it."></canvas>
+          <div class="legend" role="group" aria-label="Layers: click to show or hide">
+            <label class="lg"><input id="tog-rate" type="checkbox" checked /><span class="sw three"></span><span class="lg-t">Rate: helps, slows, blows up</span></label>
+            <label class="lg"><input id="tog-base" type="checkbox" checked /><span class="sw net" style="--k:var(--skip)"></span><span class="lg-t">Without momentum</span></label>
+            <label class="lg"><input id="tog-cusp" type="checkbox" checked /><span class="sw ln" style="--k:var(--teal)"></span><span class="lg-t">Best momentum</span></label>
+            <label class="lg"><input id="tog-edge" type="checkbox" checked /><span class="sw ln" style="--k:var(--fg)"></span><span class="lg-t">Blow-up edge</span></label>
+            <label class="lg"><input id="tog-ub" type="checkbox" /><span class="sw net" style="--k:var(--c1)"></span><span class="lg-t">Proved ceiling</span></label>
+            <label class="lg"><input id="tog-lb" type="checkbox" /><span class="sw net" style="--k:var(--c2)"></span><span class="lg-t">Proved floor</span></label>
+          </div>
+        </section>
+
+        <div class="pair grow o4">
+          <section class="panel plot-2d">
+            <div class="panel-head">
+              <span class="panel-title">Slice at step size <span class="v">α</span> = <span id="sl-a-lbl" class="num">0.09</span></span>
+              <span class="panel-hint">Drag to set <span class="v">β</span></span>
+            </div>
+            <canvas id="cv-slice" class="cv-2d" role="img" aria-label="Convergence rate against momentum at the current step size"></canvas>
+          </section>
+          <section class="panel plot-2d">
+            <div class="panel-head">
+              <span class="panel-title">From above</span>
+              <span class="panel-hint">Click to probe</span>
+            </div>
+            <canvas id="cv-map" class="cv-2d" role="img" aria-label="Map of where momentum helps, slows training or makes it blow up"></canvas>
+          </section>
+        </div>
+      </div>
+
+      <div class="col">
+        <section class="panel o2" aria-label="Settings and readings">
+          <div class="sec">
+            <div class="ctl">
+              <div class="ctl-row"><label for="sl-alpha">Step size <span class="v">α</span></label><span id="val-alpha" class="slider-val">0.090</span></div>
+              <p class="ctl-what">Learning rate times curvature.</p>
+              <input id="sl-alpha" type="range" min="0.01" max="1.20" step="0.005" value="0.09" />
+              <div class="marks" aria-hidden="true"><span class="from" style="left:20.2%">0.25, momentum stops helping</span><span style="left:100%">1.2</span></div>
+            </div>
+            <div class="ctl">
+              <div class="ctl-row"><label for="sl-beta">Momentum <span class="v">β</span></label><span id="val-beta" class="slider-val">0.300</span></div>
+              <p class="ctl-what">How much of the last step carries over.</p>
+              <input id="sl-beta" type="range" min="0.00" max="0.98" step="0.005" value="0.30" />
+              <div class="marks" aria-hidden="true"><span class="from" style="left:0">0, none</span><span id="mk-best" style="left:40.8%">0.40, best here</span><span style="left:100%">1</span></div>
+            </div>
+          </div>
+          <div class="sec">
+            <div class="sec-head"><h2>Watch it train</h2><span class="panel-hint">Distance from the answer</span></div>
+            <canvas id="cv-run" role="img" aria-label="Distance from the answer over training steps, with and without momentum"></canvas>
+          </div>
+          <div class="sec">
+            <div class="bars">
+              <div class="bar-row"><span class="kpi-label">Rate with momentum <span class="v">ρ</span></span><span id="k-rho" class="kpi-val">0.8303</span><span class="bar-track"><i id="bar-rho"></i><span class="lim" style="left:66.67%"></span></span><span id="k-diff" class="kpi-sub"></span></div>
+              <div class="bar-row"><span class="kpi-label">Without momentum <span class="v">ρ</span>₀</span><span id="k-rho0" class="kpi-val">0.9000</span><span class="bar-track"><i id="bar-rho0" style="--k:var(--skip)"></i><span class="lim" style="left:66.67%"></span></span></div>
+              <div class="bar-row"><span class="kpi-label">Proved to lie between</span><span class="kpi-val"><span id="k-lb" style="color:var(--c2)">0.6500</span> and <span id="k-ub" style="color:var(--c1)">0.8303</span></span><span class="bar-track"><span id="bar-span" class="span"></span><span class="lim" style="left:66.67%"></span></span><span class="kpi-sub">The line marks 1, where training blows up</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel grow o5" aria-labelledby="h-cycle">
+          <div class="sec">
+            <div class="sec-head"><h2 id="h-cycle">Cycle the step size</h2><span id="cegar-pill" class="badge flat">Checking…</span></div>
+            <p class="small">Everything above keeps the step size still. This tries <strong>200 four-step schedules</strong> that vary it around your probe. Two- and three-step cycles are proved safe whenever each setting is.</p>
+            <div class="ctl" style="margin-top:12px">
+              <div class="ctl-row"><label for="sl-da">Vary <span class="v">α</span> by up to</label><span id="val-da" class="slider-val">0.100</span></div>
+              <input id="sl-da" type="range" min="0.00" max="0.50" step="0.005" value="0.10" />
+            </div>
+            <canvas id="cv-cycle" role="img" aria-label="The worst four-step schedule found"></canvas>
+            <div class="stats">
+              <div><div class="kpi-label">Cycled, per step</div><div id="c-wrho" class="kpi-val">0.0000</div></div>
+              <div><div class="kpi-label">Worst held still</div><div id="c-frozen" class="kpi-val">0.0000</div></div>
+              <div><div class="kpi-label">Verdict flips</div><div id="c-flips" class="kpi-val">0.0%</div></div>
+            </div>
+            <p id="c-detail" class="small num" style="margin-top:12px"></p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="after">
+      <div>
+        <h2>Hand this exact point back to an AI</h2>
+        <textarea id="fb-text" readonly aria-label="Prompt for the next proof step"></textarea>
+        <div class="act"><span class="panel-hint">Works with any reasoning model.</span><button id="btn-copy" type="button" class="btn-primary">Copy prompt</button></div>
       </div>
       <div>
-        <h1>1-Step Stale-Gradient Heavy-Ball Momentum — Visual Witness Rig</h1>
-        <p class="subtitle">Zero-glue OOD compilation from certified <span class="mono">witness_bundle/v1</span> (<span class="mono">stale_heavy_ball_unit_delay</span>, 124,303 verified checks).</p>
+        <h2>What this doesn’t model</h2>
+        <p id="thin-air" class="small"></p>
+        <p class="small">Measured across a whole spectrum of curvatures, positive momentum gives <strong>no worst-case speedup at all</strong> once gradients are one step late.</p>
       </div>
-      <button id="btn-theme" type="button" class="btn">Toggle Theme</button>
-      <div class="seal-bar">
-        <div class="seal-inline">
-          <span id="seal-dot" class="seal-dot"></span>
-          <span id="seal-short">Math Verified (0 errors)</span>
-          <span style="color:var(--muted);">·</span>
-          <span id="seal-text" class="mono"></span>
-        </div>
-        <div class="mono">Displayed slice: <strong id="slice-disc">τ = 1 fixed, constant scalar α, noiseless</strong></div>
-      </div>
-    </header>
-
-    <section class="card intro">
-      <strong>What you’re looking at:</strong> Adding just <strong>1 step of gradient staleness</strong> (as in async/pipelined SGD) collapses Heavy-Ball momentum’s stability boundary from <code>α &lt; 2(1+β)</code> down to <code>α + β &lt; 1</code>. Lower height (<code>ρ</code>) means faster convergence; above <strong>1.0</strong> diverges. Positive momentum helps only in a small pocket (<code>α &lt; 1/4</code>) and provides <strong>zero minimax speedup</strong> across an ill-conditioned spectrum.
     </section>
-
-    <section class="card tour-card">
-      <div class="tour-steps">
-        <button type="button" data-tour="1" class="tour-btn active">1. Momentum Win Pocket (α=0.09, β=0.30)</button>
-        <button type="button" data-tour="2" class="tour-btn">2. Optimal Cusp Singularity (α=0.09, β=0.40)</button>
-        <button type="button" data-tour="3" class="tour-btn">3. Momentum Hurts &amp; Period-4 Switching Mirage</button>
-      </div>
-      <div id="tour-callout" class="tour-callout"></div>
-    </section>
-
-    <div id="banner" class="card banner" role="status" aria-live="polite">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="v-pill" class="pill">Momentum Wins</span>
-        <span id="v-text"></span>
-      </div>
-      <span id="v-note" class="mono" style="font-size:12px; color:var(--muted);"></span>
-    </div>
-
-    <div class="workspace">
-      <div class="stack">
-        <div class="card" style="overflow:hidden;">
-          <div class="panel-head">
-            <span class="panel-title">3D Convergence Rate Landscape ρ(α, β) <span class="panel-hint">· Drag to orbit</span></span>
-            <div style="display:flex; gap:5px;">
-              <button id="cam-iso" type="button" class="btn">Iso</button>
-              <button id="cam-cusp" type="button" class="btn">Cusp View</button>
-              <button id="cam-top" type="button" class="btn">Top Map</button>
-            </div>
-          </div>
-          <div class="canvas-3d-box"><canvas id="cv-3d"></canvas></div>
-          <div class="legend">
-            <span class="leg-item"><span class="sw" style="background:var(--ok);"></span>Momentum Beats Stale GD</span>
-            <span class="leg-item"><span class="sw" style="background:var(--warn);"></span>Stable, Momentum Hurts</span>
-            <span class="leg-item"><span class="sw" style="background:var(--bad);"></span>Diverges (α+β ≥ 1)</span>
-            <span class="leg-item"><span class="sw" style="background:var(--c1);"></span>B_quad</span>
-            <span class="leg-item"><span class="sw" style="background:var(--c2);"></span>B_disc</span>
-            <span class="leg-item"><span class="sw" style="background:var(--teal);"></span>Cusp α=(1−β)²/4</span>
-          </div>
-        </div>
-
-        <div class="views-2d">
-          <div class="card" style="overflow:hidden;">
-            <div class="panel-head">
-              <span class="panel-title">2D Cross-Section at α = <span id="sl-a-lbl" class="mono">0.09</span></span>
-              <span class="panel-hint">Drag to set β</span>
-            </div>
-            <div class="canvas-2d-box"><canvas id="cv-slice"></canvas></div>
-          </div>
-          <div class="card" style="overflow:hidden;">
-            <div class="panel-head">
-              <span class="panel-title">Top-Down Phase Map (α × β)</span>
-              <span class="panel-hint">Click to probe · 4 certified pins</span>
-            </div>
-            <div class="canvas-2d-box"><canvas id="cv-map"></canvas></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="stack">
-        <div class="card pad">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:13.5px;">Probe Parameters</strong>
-            <span class="mono" style="font-size:12px; color:var(--muted);">τ = 1</span>
-          </div>
-          <div>
-            <div class="srow"><label for="sl-alpha">Step × Curvature (α)</label><span id="val-alpha" class="mono sval">0.090</span></div>
-            <input id="sl-alpha" type="range" min="0.01" max="1.20" step="0.005" value="0.09" />
-          </div>
-          <div>
-            <div class="srow"><label for="sl-beta">Momentum (β)</label><span id="val-beta" class="mono sval">0.300</span></div>
-            <input id="sl-beta" type="range" min="0.00" max="0.98" step="0.005" value="0.30" />
-          </div>
-          <div>
-            <div class="srow"><label for="sl-da">Off-Slice Curvature Shake (±Δα)</label><span id="val-da" class="mono sval">0.325</span></div>
-            <input id="sl-da" type="range" min="0.00" max="0.50" step="0.005" value="0.325" />
-          </div>
-          <div class="kpis">
-            <div class="subcard kpi">
-              <div class="k-lbl">Spectral Radius ρ(α, β)</div>
-              <div id="k-rho" class="mono k-val">0.8303</div>
-              <div id="k-rho-sub" class="k-sub">Lower is faster</div>
-            </div>
-            <div class="subcard kpi">
-              <div class="k-lbl">Stale GD Baseline ρ₀(α)</div>
-              <div id="k-rho0" class="mono k-val">0.9000</div>
-              <div id="k-diff" class="k-sub">−0.0697 (faster)</div>
-            </div>
-            <div class="subcard kpi">
-              <div class="k-lbl">Certified Upper Ceiling</div>
-              <div id="k-ub" class="mono k-val" style="color:var(--c1);">0.8303</div>
-              <div id="k-ub-sub" class="k-sub">min(B_quad, B_disc)</div>
-            </div>
-            <div class="subcard kpi">
-              <div class="k-lbl">Certified Lower Floor</div>
-              <div id="k-lb" class="mono k-val" style="color:var(--c2);">0.6500</div>
-              <div id="k-lb-sub" class="k-sub">max((1+β)/2, √(α+β))</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card pad">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <strong style="font-size:13.5px;">Shake Hidden Assumptions (Period-4 Switching)</strong>
-            <span id="cegar-pill" class="pill">Checking…</span>
-          </div>
-          <div style="font-size:12.5px; color:var(--muted);">
-            Period-2 &amp; period-3 switching are proved always stable when frozen matrices are stable—so we hunt <strong>period-4 curvature schedules</strong> inside <code>[α−Δα, α+Δα]</code> plus variable staleness <code>τ∈{0,1,2}</code>!
-          </div>
-          <div class="kpis">
-            <div class="subcard kpi">
-              <div class="k-lbl">Worst Period-4 ρ¹/⁴</div>
-              <div id="c-wrho" class="mono k-val">—</div>
-              <div id="c-wsub" class="k-sub">Switching product</div>
-            </div>
-            <div class="subcard kpi">
-              <div class="k-lbl">Stability Flips</div>
-              <div id="c-flips" class="mono k-val">0%</div>
-              <div id="c-fsub" class="k-sub">of 200 schedules</div>
-            </div>
-          </div>
-          <div id="c-detail" class="mono" style="font-size:12px; color:var(--muted);"></div>
-        </div>
-
-        <div class="card pad">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:13.5px;">Copy Prompt for AI</strong>
-            <button id="btn-copy" type="button" class="btn btn-primary">Copy Feedback</button>
-          </div>
-          <textarea id="fb-text" rows="4" readonly class="mono"></textarea>
-        </div>
-
-        <div class="card pad" style="gap:6px;">
-          <strong style="font-size:13.5px;">What This Doesn’t Model</strong>
-          <div id="thin-air" style="font-size:12.5px; color:var(--muted);"></div>
-        </div>
-      </div>
-    </div>
 
     <details class="drawer">
-      <summary><span>Inspect Certified Pins, Equations &amp; Exact Minimax Obstruction</span><span>▶</span></summary>
+      <summary>Certified points and equations <span class="panel-hint">4 pinned witnesses, the cycle, the minimax result</span><span class="chev" aria-hidden="true"></span></summary>
       <div class="drawer-body">
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button type="button" class="btn pin-btn" data-a="0.09" data-b="0.30" data-da="0.10">Pin: Operating Point (0.09, 0.30)</button>
-          <button type="button" class="btn pin-btn" data-a="0.09" data-b="0.40" data-da="0.10">Pin: Optimal Cusp (0.09, 0.40)</button>
-          <button type="button" class="btn pin-btn" data-a="0.35" data-b="0.40" data-da="0.10">Pin: Slowdown Counterexample (0.35, 0.40)</button>
-          <button type="button" class="btn pin-btn" data-a="0.75" data-b="0.25" data-da="0.10">Pin: Extremal Stability Cliff (0.75, 0.25)</button>
-          <button type="button" class="btn pin-btn" data-a="0.375" data-b="0.25" data-da="0.325">Pin: Period-4 Switching Mirage (β=0.25, α∈[0.05,0.70])</button>
+        <div>
+          <h3 class="sub">Certified points</h3>
+          <div class="chips">
+            <button type="button" class="chip pin-btn" data-a="0.09" data-b="0.30" data-da="0.10">Momentum helps (0.09, 0.30)</button>
+            <button type="button" class="chip pin-btn" data-a="0.09" data-b="0.40" data-da="0.10">Sweet spot (0.09, 0.40)</button>
+            <button type="button" class="chip pin-btn" data-a="0.35" data-b="0.40" data-da="0.10">Stable but slower (0.35, 0.40)</button>
+            <button type="button" class="chip pin-btn" data-a="0.75" data-b="0.25" data-da="0.10">Blow-up edge (0.75, 0.25)</button>
+            <button type="button" class="chip pin-btn" data-a="0.375" data-b="0.25" data-da="0.325">Diverging cycle (<span class="v">β</span> = 0.25, <span class="v">α</span> from 0.05 to 0.70)</button>
+          </div>
         </div>
-        <div class="mono" style="color:var(--muted);">
-          Global minimax across ill-conditioned spectrum [λ_min, λ_max] (κ = λ_max/λ_min): η* = λ_max/(λ_min+λ_max)², β* = 0, ρ* = κ/(κ+1). Positive momentum gives zero minimax speedup under 1-step staleness.
-        </div>
+        <dl class="facts">
+          <div><dt>Update, one step late</dt><dd class="mfx">x<sub>t+1</sub> = (1+β) x<sub>t</sub> − (α+β) x<sub>t−1</sub></dd></div>
+          <div><dt>Stable when, against <span class="mfx">α &lt; 2(1+β)</span> with fresh gradients</dt><dd class="mfx">α + β &lt; 1</dd></div>
+          <div><dt>Best momentum for a given step size, below <span class="mfx">α = 1/4</span></dt><dd class="mfx">β = 1 − 2√α, where ρ = 1 − √α</dd></div>
+          <div><dt>Best worst case over curvatures <span class="mfx">[λ<sub>min</sub>, λ<sub>max</sub>]</span>, with <span class="mfx">κ = λ<sub>max</sub>/λ<sub>min</sub></span></dt><dd class="mfx">β = 0, η = λ<sub>max</sub>/(λ<sub>min</sub>+λ<sub>max</sub>)², ρ = κ/(κ+1)</dd></div>
+        </dl>
       </div>
     </details>
-  </div>
+  </main>
+  <script>VPB.footer()</script>
 
   <script id="witness-bundle-json" type="application/json">
 {"axes":[{"domain":[0,1.5],"name":"alpha","symbol":"\u03b1"},{"domain":[0,0.99],"name":"beta","symbol":"\u03b2"}],"cegar_off_slice":{"hidden_axes":["Curvature schedule alpha_t at beta=1/4 and tau=1. Period two is stable for all stable pairs. Repeating (1/20,7/10,7/10,7/10) gives per-step radius 1.01164386526956.","Joint (alpha_t,tau_t) schedule at beta=1/4. Repeating ((3/2,0),(7/10,1)) gives per-step radius 1.15522095319792.","Delay schedule tau_t at alpha=3/5 and beta=0. Repeating (1,2,2,0) gives per-step radius 1.00985340654897."]},"integrity_seal":{"bound_violations":0,"checks_passed":124303,"tolerance":1e-12,"verified":true},"phase_boundaries":[{"formula":"alpha + beta = 1","id":"stability","label":"Unit spectral radius"},{"formula":"alpha = (1-beta)^2/4","id":"critical","label":"Double root"},{"formula":"alpha = 1/4","id":"baseline","label":"Baseline cusp"},{"formula":"beta = (1-4*alpha + sqrt(1-4*alpha))/2, 0 < alpha < 1/4","id":"tie","label":"Positive momentum ties stale GD"},{"formula":"beta = 0","id":"zero","label":"Zero momentum"}],"pinned_witnesses":[{"coords":{"alpha":0.75,"beta":0.25},"id":"cliff","kind":"extremal","label":"Marginal stability","metrics":{"B_disc":1.4056247497997998,"B_quad":1.0,"anchor_bound":1.4056247497997998,"bound":1.0,"disc_residual":0.4056247497997998,"exact":1.0,"lower_bound":1.0,"quad_residual":0.0,"rho0":0.8660254037844386,"rho_minus_rho0":0.1339745962155614,"value":1.0}},{"coords":{"alpha":0.09,"beta":0.3},"id":"win","kind":"operating_point","label":"Stable momentum gain","metrics":{"B_disc":0.8302775637731995,"B_quad":0.926672361630754,"anchor_bound":0.8302775637731995,"bound":0.926672361630754,"disc_residual":0.0,"exact":0.8302775637731995,"lower_bound":0.65,"quad_residual":0.09639479785755445,"rho0":0.9,"rho_minus_rho0":-0.06972243622680052,"value":0.8302775637731995}},{"coords":{"alpha":0.09,"beta":0.4},"id":"cusp","kind":"singularity","label":"Unique optimal momentum at alpha = 0.09","metrics":{"B_disc":0.7,"B_quad":0.7,"anchor_bound":0.7,"bound":0.7,"disc_residual":0.0,"exact":0.7,"lower_bound":0.7,"quad_residual":0.0,"rho0":0.9,"rho_minus_rho0":-0.20000000000000007,"value":0.7}},{"coords":{"alpha":0.35,"beta":0.4},"id":"loss","kind":"counterexample","label":"Stable momentum slowdown","metrics":{"B_disc":1.2099019513592784,"B_quad":0.8660254037844386,"anchor_bound":1.2099019513592784,"bound":0.8660254037844386,"disc_residual":0.34387654757483976,"exact":0.8660254037844386,"lower_bound":0.8660254037844386,"quad_residual":0.0,"rho0":0.5916079783099616,"rho_minus_rho0":0.274417425474477,"value":0.8660254037844386}}],"schema_version":"witness_bundle/v1","theorem":{"id":"stale_heavy_ball_unit_delay","slice_disclosure":"Constant scalar alpha in (0,1.5], beta in [0,0.99], unit delay, exact noiseless dynamics. Zero is an excluded alpha limit. The rate is the worst asymptotic state factor.","title":"Frozen spectral radius of one-step stale heavy-ball momentum","topology":"scalar_manifold_2d"},"thin_air_gap":"Frozen rates do not certify arbitrary schedules, noisy gradients, finite precision, nonquadratic losses or finite-time transients."}
@@ -265,8 +184,6 @@
   (() => {
     'use strict';
     const BUNDLE = JSON.parse(document.getElementById('witness-bundle-json').textContent);
-    document.getElementById('thin-air').textContent = BUNDLE.thin_air_gap;
-    document.getElementById('slice-disc').textContent = BUNDLE.theorem.slice_disclosure;
 
     function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
@@ -333,282 +250,266 @@
       return { trials, flips, flipRate: flips / trials, worstR, worstSeq, intervalAllStable, aLo, aHi };
     }
 
-    const st = { alpha: 0.09, beta: 0.30, da: 0.325, yaw: -0.66, pitch: 0.48, tour: 1 };
-    const TOURS = {
-      1: { a: 0.09, b: 0.30, da: 0.10, cam: [-0.66, 0.48], txt: '<strong>1. Momentum Win Pocket (α=0.09, β=0.30):</strong> Inside the small green wedge (α &lt; 0.25), momentum beats stale GD (ρ = <strong>0.830</strong> vs <strong>0.900</strong>). Both certified bounds sandwich ρ with zero violations.' },
-      2: { a: 0.09, b: 0.40, da: 0.10, cam: [-0.35, 0.36], txt: '<strong>2. Optimal Cusp Singularity (α=0.09, β=0.40):</strong> Right on the teal critical-damping parabola α = (1−β)²/4, ρ hits its sharp unique minimum <strong>1 − √α = 0.700</strong> where ∂ρ/∂α diverges and all bounds coincide.' },
-      3: { a: 0.375, b: 0.25, da: 0.325, cam: [-0.75, 0.52], txt: '<strong>3. Slowdown &amp; Period-4 Switching Mirage:</strong> Above α = 0.25, any β &gt; 0 strictly hurts. Worse, shaking α across <strong>[0.05, 0.70]</strong> at β = 0.25—where EVERY frozen point is stable (ρ ≤ 0.975)—produces a diverging period-4 schedule <strong>(0.05, 0.70, 0.70, 0.70)</strong> with ρ¹/⁴ = <strong>1.0116 &gt; 1</strong>!' }
-    };
+    const $ = id => document.getElementById(id);
+    $('thin-air').textContent = BUNDLE.thin_air_gap;
 
-    const cv3 = document.getElementById('cv-3d'), cvSl = document.getElementById('cv-slice'), cvMp = document.getElementById('cv-map');
-    function resize(cv) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = cv.parentElement.getBoundingClientRect();
-      const w = Math.max(220, Math.floor(r.width)), h = Math.max(160, Math.floor(r.height));
-      if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      return { w, h, ctx };
-    }
-    function pal() {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      return {
-        dark, bg: dark ? '#121a28' : '#ffffff', fg: dark ? '#f1f5f9' : '#0f172a',
-        muted: dark ? '#94a3b8' : '#475569', grid: dark ? 'rgba(241,245,249,0.10)' : 'rgba(15,23,42,0.10)',
-        ok: dark ? '#34d399' : '#047857', warn: dark ? '#fb923c' : '#c2410c', bad: dark ? '#f87171' : '#b91c1c',
-        c1: dark ? '#38bdf8' : '#0369a1', c2: dark ? '#c4b5fd' : '#6d28d9', teal: dark ? '#2dd4bf' : '#0f766e',
-        accent: dark ? '#60a5fa' : '#1d4ed8'
-      };
-    }
-
+    // The live check: every point of a 27 x 27 lattice must sit between its proved floor and ceiling.
     const GN = 26;
-    const gridPts = [];
     let gridViol = 0;
-    for (let iy = 0; iy <= GN; iy++) {
-      const b = 0.98 * iy / GN, row = [];
-      for (let ix = 0; ix <= GN; ix++) {
-        const a = 0.01 + 1.19 * ix / GN;
-        const p = evalPoint(a, b);
-        if (p.rho < p.lb - 1e-11 || p.rho > p.ub + 1e-11) gridViol++;
-        row.push(p);
-      }
-      gridPts.push(row);
+    for (let iy = 0; iy <= GN; iy++) for (let ix = 0; ix <= GN; ix++) {
+      const p = evalPoint(0.01 + 1.19 * ix / GN, 0.98 * iy / GN);
+      if (p.rho < p.lb - 1e-11 || p.rho > p.ub + 1e-11) gridViol++;
     }
+
+    // =========================================================================
+    // State, tour, camera
+    // =========================================================================
+    const CAMS = { iso: { yaw: 0.94, pitch: 0.46, zoom: 1 }, cusp: { yaw: 1.32, pitch: 0.3, zoom: 1 }, top: { yaw: 0, pitch: 1.5, zoom: 1 } };
+    const st = { alpha: 0.09, beta: 0.30, da: 0.10, tour: 1, last: 1, ...CAMS.iso };
+    const TOURS = {
+      1: { a: 0.09, b: 0.30, da: 0.10, cam: 'iso', next: 'Next: the sweet spot', to: 2, txt: '<strong>Momentum only helps in this small green pocket.</strong> At <span class="v">α</span> = 0.09 and <span class="v">β</span> = 0.30, each step leaves <strong>0.830</strong> of the error, against <strong>0.900</strong> without momentum. One step of staleness shrinks the stable region from <span class="v">α</span> &lt; 2(1+<span class="v">β</span>) to <span class="v">α</span> + <span class="v">β</span> &lt; 1.' },
+      2: { a: 0.09, b: 0.40, da: 0.10, cam: 'cusp', next: 'Next: safe settings that blow up', to: 3, txt: '<strong>The best setting sits at the bottom of a sharp crease.</strong> At <span class="v">β</span> = 0.40 the rate reaches its lowest value, 1 − √<span class="v">α</span> = <strong>0.700</strong>, exactly on the teal curve <span class="v">α</span> = (1−<span class="v">β</span>)²/4. Every proved bound meets there, and the slope is infinite, so a small mistake costs a lot.' },
+      3: { a: 0.375, b: 0.25, da: 0.325, cam: 'iso', next: 'Back to the start', to: 1, txt: '<strong>Four safe settings, taken in turn, blow up.</strong> With <span class="v">β</span> = 0.25, every step size from 0.05 to 0.70 is stable on its own: the worst leaves 0.975 of the error. Cycle 0.05, 0.70, 0.70, 0.70 and the error instead <strong>grows by 1.0116 every step</strong>. Nothing on the surface warns you.' }
+    };
+    const camera = Plots.flyer(st, () => paint3D());
+    function setCam(name) { for (const k of Object.keys(CAMS)) $('cam-' + k).setAttribute('aria-pressed', String(k === name)); }
+    const LAYERS = ['rate', 'base', 'cusp', 'edge', 'ub', 'lb'], on = k => $('tog-' + k).checked;
+
+    // =========================================================================
+    // Landscape
+    // =========================================================================
+    const cv3 = $('cv-3d'), cvSl = $('cv-slice'), cvMp = $('cv-map'), cvRun = $('cv-run'), cvCy = $('cv-cycle');
+    const plot3d = Plots.surface3d(cv3), { lerp } = Plots;
+    const AXES = [
+      { lo: 0, hi: 1.2, ticks: [0, .3, .6, .9, 1.2], title: 'Step size *α*' },
+      { lo: 0, hi: 1, ticks: [0, .25, .5, .75, 1], title: 'Momentum *β*' },
+      { lo: .5, hi: 1.5, ticks: [.5, .75, 1, 1.25, 1.5], title: 'Rate *ρ*' }
+    ];
+    // Every row of the lattice puts its 14th column on the crease α = (1−β)²/4, so the fold is drawn as a fold.
+    const ys = Array.from({ length: 41 }, (_, j) => .98 * j / 40), rows = ys.map(b => {
+      const c = (1 - b) ** 2 / 4, lo = Math.min(.01, c / 2);
+      return Array.from({ length: 45 }, (_, i) => (i <= 14 ? c - (c - lo) * ((14 - i) / 14) ** 1.6 : c + (1.2 - c) * ((i - 14) / 30) ** 1.35));
+    });
+    const G = ys.map((b, j) => rows[j].map(a => evalPoint(a, b)));
+    // and the no-momentum net has its own crease at α = 1/4
+    const flatXs = [.01, .03, .06, .1, .15, .2, .235, .25, .3, .4, .5, .6, .7, .8, .9, 1, 1.1, 1.2];
+    const winBy = p => p.rho0 - p.rho, overBy = p => p.alpha + p.beta - 1;
+    let lastScene = null;
 
     function draw3D() {
-      const { w, h, ctx } = resize(cv3);
-      const P = pal();
-      ctx.clearRect(0, 0, w, h);
-      const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw), cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
-      const scale = Math.min(w * 0.78, h * 1.32), cx = w * 0.50, cy0 = h * 0.55;
-      const proj = (a, b, z) => {
-        const wx = (a / 1.2 - 0.5) * 2.1, wy = (b - 0.5) * 2.0, wz = (clamp(z, 0, 1.5) - 0.72) * 1.15;
-        const x1 = wx * cy - wy * sy, y1 = wx * sy + wy * cy;
-        const y2 = y1 * cp - wz * sp, z2 = y1 * sp + wz * cp;
-        const depth = 4.6 - y2, k = scale / Math.max(0.8, depth);
-        return { sx: cx + x1 * k, sy: cy0 - z2 * k, depth };
-      };
-
-      const quads = [];
-      for (let iy = 0; iy < GN; iy++) {
-        for (let ix = 0; ix < GN; ix++) {
-          const c00 = gridPts[iy][ix], c10 = gridPts[iy][ix+1], c11 = gridPts[iy+1][ix+1], c01 = gridPts[iy+1][ix];
-          const pts = [proj(c00.alpha, c00.beta, c00.rho), proj(c10.alpha, c10.beta, c10.rho), proj(c11.alpha, c11.beta, c11.rho), proj(c01.alpha, c01.beta, c01.rho)];
-          const avgQ = (c00.alpha + c00.beta + c11.alpha + c11.beta) / 2;
-          const col = avgQ >= 1 ? (P.dark ? 'rgba(248,113,113,0.72)' : 'rgba(185,28,28,0.62)')
-                    : c00.beatsGD ? (P.dark ? 'rgba(52,211,153,0.78)' : 'rgba(4,120,87,0.72)')
-                    : (P.dark ? 'rgba(251,146,60,0.68)' : 'rgba(194,65,12,0.58)');
-          quads.push({ d: (pts[0].depth+pts[1].depth+pts[2].depth+pts[3].depth)/4, pts, col });
-        }
-      }
-      quads.sort((u, v) => v.d - u.d);
-      for (const q of quads) {
-        ctx.beginPath(); ctx.moveTo(q.pts[0].sx, q.pts[0].sy);
-        for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k].sx, q.pts[k].sy);
-        ctx.closePath(); ctx.fillStyle = q.col; ctx.fill();
-        ctx.strokeStyle = P.dark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.12)'; ctx.lineWidth = 0.7; ctx.stroke();
-      }
-      // Critical damping cusp curve alpha = (1-beta)^2/4 on surface
-      ctx.save(); ctx.strokeStyle = P.teal; ctx.lineWidth = 2.6; ctx.beginPath();
-      for (let i = 0; i <= 40; i++) {
-        const b = 0.98 * i / 40, a = (1 - b) * (1 - b) / 4;
-        const p = proj(a, b, (1 + b) / 2 + 0.015);
-        if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
-      }
-      ctx.stroke(); ctx.restore();
-
       const cur = evalPoint(st.alpha, st.beta);
-      const pp = proj(st.alpha, st.beta, cur.rho);
-      ctx.fillStyle = P.accent; ctx.strokeStyle = P.bg; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(pp.sx, pp.sy, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      ctx.font = '600 12px -apple-system, sans-serif'; ctx.fillStyle = P.fg;
-      const axA = proj(0.65, -0.22, 0), axB = proj(-0.26, 0.55, 0), axZ = proj(-0.22, 0, 1.48);
-      ctx.fillText('α = ηλ [0..1.2]', clamp(axA.sx - 36, 8, w - 108), clamp(axA.sy + 14, 16, h - 10));
-      ctx.fillText('β [0..1]', clamp(axB.sx - 44, 8, w - 70), clamp(axB.sy, 16, h - 10));
-      ctx.fillText('Rate ρ', clamp(axZ.sx - 28, 8, w - 60), clamp(axZ.sy, 16, h - 10));
+      lastScene = plot3d.render(st, AXES, s => {
+        const P = s.P, z = k => (i, j) => G[j][i][k];
+        if (on('rate')) s.sheet(rows, ys, z('rho'), { bands: [{ sign: (i, j) => overBy(G[j][i]), color: P.rgb.bad }, { sign: (i, j) => winBy(G[j][i]), color: P.rgb.ok }], neg: P.rgb.gold, mesh: 4 });
+        if (on('base')) s.net(flatXs, ys, i => evalPoint(flatXs[i], 0).rho0, { color: P.skip, width: 1.1, alpha: .85, step: 1, stepY: 5 });
+        if (on('ub')) s.net(rows, ys, z('ub'), { color: P.c1, width: 1.2, alpha: .9, step: 4, bias: -.02 });
+        if (on('lb')) s.net(rows, ys, z('lb'), { color: P.c2, width: 1.2, alpha: .9, step: 4, bias: .02 });
+        if (on('cusp')) s.curve(Array.from({ length: 61 }, (_, i) => { const b = .98 * i / 60, a = (1 - b) ** 2 / 4; return [a, b, (1 + b) / 2 + .006]; }), { color: P.teal, width: 3, bias: -.05 });
+        if (on('edge')) s.curve(Array.from({ length: 41 }, (_, i) => { const b = .98 * i / 40; return [1 - b, b, 1.006]; }), { color: P.fg, width: 2.4, bias: -.05 });
+        for (const pin of BUNDLE.pinned_witnesses) {
+          const { alpha: a, beta: b } = pin.coords, q = s.at(a, b, pin.metrics.exact);
+          if (Math.hypot(a - st.alpha, b - st.beta) < .02) continue;
+          s.points.push([q.x, q.y]); s.over(ctx => Plots.mark(ctx, q.x, q.y, true, { r: 4, color: pinInk(pin, P) }));
+        }
+        const p = s.at(st.alpha, st.beta, cur.rho), g = s.at(st.alpha, st.beta, cur.rho0);
+        s.over(ctx => {
+          if (on('base') && Math.hypot(g.x - p.x, g.y - p.y) > 9) { Plots.line(ctx, [[p.x, p.y], [g.x, g.y]], P.skip, 2.6); ctx.fillStyle = P.skip; ctx.strokeStyle = P.surface; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(g.x, g.y, 4.8, 0, 7); ctx.fill(); ctx.stroke(); }
+          Plots.handle(ctx, p.x, p.y);
+        });
+        s.note('probe', st.alpha, st.beta, cur.rho, `Probe: ${cur.rho.toFixed(3)}`, P.fg, 12);
+        if (on('base') && Math.abs(cur.rho - cur.rho0) > .03) s.note('base', st.alpha, st.beta, cur.rho0, `Without: ${cur.rho0.toFixed(3)}`, P.skip, 10);
+      });
     }
+    const pinInk = (pin, P) => ({ extremal: P.bad, singularity: P.teal, operating_point: P.ok }[pin.kind] || P.gold);
 
+    // =========================================================================
+    // Slice and map
+    // =========================================================================
+    const slPad = { l: 46, r: 14, t: 12, b: 30 }, mpPad = { l: 42, r: 14, t: 12, b: 30 };
+    const outcome = (p, P) => (p.stable ? (p.beatsGD ? P.ok : P.gold) : P.bad);
     function drawSlice() {
-      const { w, h, ctx } = resize(cvSl);
-      const P = pal();
-      ctx.clearRect(0, 0, w, h);
-      const pad = { l: 38, r: 12, t: 22, b: 26 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-      const sx = b => pad.l + (b / 0.98) * pw, sy = r => pad.t + (1 - clamp(r, 0, 1.45) / 1.45) * ph;
-      // Stability threshold y=1.0
-      ctx.save(); ctx.strokeStyle = P.bad; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(pad.l, sy(1)); ctx.lineTo(w - pad.r, sy(1)); ctx.stroke(); ctx.restore();
-      const pts = [];
-      for (let i = 0; i <= 120; i++) pts.push(evalPoint(st.alpha, 0.98 * i / 120));
-      const curve = (fn, col, lw, dash = null) => {
-        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash);
-        ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(sx(p.beta), sy(fn(p))) : ctx.moveTo(sx(p.beta), sy(fn(p))));
-        ctx.stroke(); ctx.restore();
-      };
-      curve(p => p.rho0, P.warn, 1.6, [5, 3]);
-      curve(p => p.bQuad, P.c1, 1.7);
-      curve(p => p.bDisc, P.c2, 1.7);
-      curve(p => p.rho, P.fg, 2.4);
-      const cur = evalPoint(st.alpha, st.beta);
-      ctx.fillStyle = P.accent; ctx.strokeStyle = P.bg; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(sx(st.beta), sy(cur.rho), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = '500 12px ui-monospace, monospace'; ctx.fillStyle = P.muted;
-      for (const yv of [0, 0.5, 1.0]) ctx.fillText(yv.toFixed(1), 5, sy(yv) + 4);
-      for (const bv of [0, 0.5, 0.98]) ctx.fillText(bv.toFixed(1), sx(bv) - 10, h - 6);
-      ctx.font = '600 12px sans-serif';
-      ctx.fillStyle = P.fg; ctx.fillText('— ρ', pad.l, 14);
-      ctx.fillStyle = P.c1; ctx.fillText('— B_quad', pad.l + 32, 14);
-      ctx.fillStyle = P.c2; ctx.fillText('— B_disc', pad.l + 98, 14);
-      ctx.fillStyle = P.warn; ctx.fillText('-- ρ₀ (GD)', pad.l + 162, 14);
+      const w = cvSl.clientWidth, h = cvSl.clientHeight; if (!w || !h) return;
+      const ctx = VPB.fit(cvSl, w, h), P = Plots.palette(); ctx.clearRect(0, 0, w, h);
+      const { X, Y, box } = Plots.frame(ctx, w, h, slPad, { lo: 0, hi: 1, ticks: [0, .25, .5, .75, 1], title: 'Momentum *β*' }, { lo: .5, hi: 1.5, ticks: [.5, .75, 1, 1.25, 1.5], title: 'Rate *ρ*' });
+      const pts = Array.from({ length: 197 }, (_, i) => evalPoint(st.alpha, .98 * i / 196)), path = f => pts.map(p => [X(p.beta), Y(clamp(f(p), .5, 1.5))]);
+      for (let i = 0; i + 1 < pts.length; i++) { ctx.fillStyle = outcome(pts[i], P); ctx.fillRect(X(pts[i].beta), Y(.5) - 5, X(pts[i + 1].beta) - X(pts[i].beta) + .6, 5); }
+      const up = path(p => p.ub), lo = path(p => p.lb), rho = path(p => p.rho), base = path(p => p.rho0);
+      ctx.beginPath(); up.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); for (let i = lo.length - 1; i >= 0; i--) ctx.lineTo(...lo[i]); ctx.closePath(); ctx.fillStyle = Plots.css(P.rgb.c1, P.dark ? .16 : .09); ctx.fill();
+      Plots.line(ctx, [[box.x, Y(1)], [box.x + box.w, Y(1)]], P.bad, 1.6, [3, 3]);
+      Plots.line(ctx, base, P.skip, 2.2, [6, 4]); Plots.line(ctx, lo, P.c2, 1.9); Plots.line(ctx, up, P.c1, 1.9); Plots.line(ctx, rho, P.fg, 2.8);
+      const cur = evalPoint(st.alpha, st.beta), x = X(st.beta), y = Y(cur.rho);
+      Plots.line(ctx, [[x, box.y], [x, Y(.5)]], P['accent-ink'], 1.3, null, .65);
+      Plots.handle(ctx, x, y, 6.5);
+      const spot = { x: x - 9, y: y - 9, w: 18, h: 18 }, r = VPB.label(ctx, 'Blows up above 1', 0, 0, { px: 13, w: 600, dry: true });
+      const blow = { x: box.x + 6, y: Y(1) - 21, w: r + 8, h: 18 };
+      Plots.text(ctx, 'Blows up above 1', blow.x + 2, Y(1) - 7, { color: P['bad-ink'], px: 13 });
+      // a bound is named where it can be told apart from the rate
+      const apart = (line, k) => line.filter((_, i) => Math.abs(pts[i][k] - pts[i].rho) > .012);
+      Plots.nameCurves(ctx, [{ pts: rho, text: 'With momentum', color: P.fg }, { pts: base, text: 'Without', color: P.skip }, { pts: apart(up, 'ub'), text: 'Ceiling', color: P.c1 }, { pts: apart(lo, 'lb'), text: 'Floor', color: P.c2 }].filter(c => c.pts.length > 6), { box: { ...box, h: box.h - 6 }, rects: [spot, blow] });
     }
 
+    const lazy = make => { let v; return () => (v ??= make()); };
+    const R = 96, field = f => lazy(() => { const v = []; for (let j = 0; j <= R; j++) for (let i = 0; i <= R; i++) v.push(f(evalPoint(Math.max(1e-6, 1.2 * i / R), j / R))); return (i, j) => v[j * (R + 1) + i]; });
+    const winField = field(winBy), overField = field(overBy);
     function drawMap() {
-      const { w, h, ctx } = resize(cvMp);
-      const P = pal();
-      ctx.clearRect(0, 0, w, h);
-      const pad = { l: 38, r: 12, t: 14, b: 26 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
-      const sx = a => pad.l + (a / 1.2) * pw, sy = b => pad.t + (1 - b / 0.98) * ph;
-      for (let iy = 0; iy < GN; iy++) {
-        for (let ix = 0; ix < GN; ix++) {
-          const c = gridPts[iy][ix], x0 = sx(c.alpha), x1 = sx(gridPts[iy][ix+1].alpha);
-          const y0 = sy(gridPts[iy+1][ix].beta), y1 = sy(c.beta);
-          ctx.fillStyle = !c.stable ? (P.dark ? 'rgba(248,113,113,0.45)' : 'rgba(185,28,28,0.34)')
-                        : c.beatsGD ? (P.dark ? 'rgba(52,211,153,0.52)' : 'rgba(4,120,87,0.42)')
-                        : (P.dark ? 'rgba(251,146,60,0.42)' : 'rgba(194,65,12,0.32)');
-          ctx.fillRect(x0, y0, Math.ceil(x1 - x0), Math.ceil(y1 - y0));
-        }
-      }
-      // Stability line alpha + beta = 1
-      ctx.save(); ctx.strokeStyle = P.bad; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(sx(0.02), sy(0.98)); ctx.lineTo(sx(1.0), sy(0)); ctx.stroke();
-      // Cusp parabola alpha = (1-beta)^2/4
-      ctx.strokeStyle = P.teal; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]);
-      ctx.beginPath();
-      for (let i = 0; i <= 50; i++) { const b = 0.98 * i / 50, a = (1 - b) * (1 - b) / 4; i ? ctx.lineTo(sx(a), sy(b)) : ctx.moveTo(sx(a), sy(b)); }
-      ctx.stroke(); ctx.restore();
-      // 4 Certified pins from witness_bundle/v1
-      for (const pin of BUNDLE.pinned_witnesses) {
-        const px = sx(pin.coords.alpha), py = sy(pin.coords.beta);
-        ctx.fillStyle = pin.kind === 'extremal' ? P.bad : pin.kind === 'singularity' ? P.teal : pin.kind === 'operating_point' ? P.ok : P.warn;
-        ctx.strokeStyle = P.fg; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(px, py, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
-      // Active probe
-      ctx.fillStyle = P.accent; ctx.strokeStyle = P.bg; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(sx(st.alpha), sy(st.beta), 6.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = '500 12px ui-monospace, monospace'; ctx.fillStyle = P.muted;
-      for (const av of [0, 0.4, 0.8, 1.2]) ctx.fillText(av.toFixed(1), sx(av) - 10, h - 6);
-      for (const bv of [0, 0.5, 1.0]) ctx.fillText(bv.toFixed(1), 5, sy(Math.min(0.98, bv)) + 4);
+      const w = cvMp.clientWidth, h = cvMp.clientHeight; if (!w || !h) return;
+      const ctx = VPB.fit(cvMp, w, h), P = Plots.palette(); ctx.clearRect(0, 0, w, h);
+      const { X, Y, box } = Plots.frame(ctx, w, h, mpPad, { lo: 0, hi: 1.2, ticks: [0, .3, .6, .9, 1.2], title: 'Step size *α*', titleAt: .625 }, { lo: 0, hi: 1, ticks: [0, .5, 1], title: 'Momentum *β*' }, { grid: false });
+      const px = i => X(1.2 * i / R), py = j => Y(j / R), tone = c => Plots.css(Plots.mix(P.rgb.surface, P.rgb[c], P.dark ? .36 : .27));
+      ctx.fillStyle = tone('gold'); ctx.fillRect(box.x, box.y, box.w, box.h);
+      const win = Plots.regions(R, R, winField(), px, py), over = Plots.regions(R, R, overField(), px, py);
+      Plots.flood(ctx, win.pos, tone('ok')); Plots.flood(ctx, over.pos, tone('bad'));
+      Plots.line(ctx, [[X(0), Y(1)], [X(1), Y(0)]], P.fg, 2.2);
+      Plots.line(ctx, Array.from({ length: 61 }, (_, i) => { const b = i / 60; return [X((1 - b) ** 2 / 4), Y(b)]; }), P.teal, 2.6);
+      const x = X(st.alpha), y = Y(st.beta), band = [X(Math.max(.01, st.alpha - st.da)), X(Math.min(1.2, st.alpha + st.da))];
+      ctx.save(); ctx.globalAlpha = .5; Plots.line(ctx, [[x, box.y], [x, box.y + box.h]], P['accent-ink'], 1.1); Plots.line(ctx, [[box.x, y], [box.x + box.w, y]], P['accent-ink'], 1.1); ctx.restore();
+      if (st.da > 0) { Plots.line(ctx, [[band[0], y], [band[1], y]], P.fg, 3); for (const b of band) Plots.line(ctx, [[b, y - 6], [b, y + 6]], P.fg, 2.2); }
+      const dots = BUNDLE.pinned_witnesses.map(pin => [X(pin.coords.alpha), Y(pin.coords.beta), pin]);
+      for (const [dx, dy, pin] of dots) Plots.mark(ctx, dx, dy, true, { r: 4.4, color: pinInk(pin, P) });
+      Plots.handle(ctx, x, y);
+      const at = (qx, qy) => evalPoint(Math.max(1e-6, (qx - box.x) / box.w * 1.2), clamp(1 - (qy - box.y) / box.h, 0, 1)), taken = [{ x: band[0] - 4, y: y - 9, w: band[1] - band[0] + 8, h: 18 }];
+      const put = (str, test, color) => { const q = Plots.nameRegion(ctx, str, (a, b) => test(at(a, b)), box, { color, points: dots, rects: taken, lines: [{ x: x - 2, y: box.y, w: 4, h: box.h }, { x: box.x, y: y - 2, w: box.w, h: 4 }] }); if (q) taken.push(q); };
+      put('Blows up', p => p.alpha + p.beta > 1.02, P['bad-ink']); put('Stable, but slower', p => p.stable && !p.beatsGD, P['warn-ink']); put('Helps', p => p.stable && p.beatsGD, P['ok-ink']);
     }
 
+    // =========================================================================
+    // Watch it train: the actual recurrence, one step late
+    // =========================================================================
+    function train(alphas, b, steps) { let x = 1, prev = 1; const out = [1]; for (let t = 0; t < steps; t++) { const a = alphas[t % alphas.length], next = (1 + b) * x - (a + b) * prev; prev = x; x = next; out.push(x); } return out; }
+    let runShare = 1;
+    function drawRun(ceg) {
+      const w = cvRun.clientWidth, h = cvRun.clientHeight; if (!w || !h) return;
+      const ctx = VPB.fit(cvRun, w, h), P = Plots.palette(), cur = evalPoint(st.alpha, st.beta); ctx.clearRect(0, 0, w, h);
+      const mirage = ceg.intervalAllStable && ceg.worstR > 1, rates = [cur.rho, cur.rho0, ...(mirage ? [ceg.worstR] : [])];
+      const need = Math.max(...rates.map(r => (r < 1 ? Math.log(.02) / Math.log(r) : Math.log(6) / Math.log(Math.max(r, 1.0005)))));
+      const steps = [20, 40, 60, 100, 200, 400].find(n => n >= need) || 400, grows = rates.some(r => r >= .9999), top = grows ? 4 : 1.2;
+      const series = [{ v: train([st.alpha], 0, steps), color: P.skip, text: 'Without', dash: [6, 4], w: 2.1 }, { v: train([st.alpha], st.beta, steps), color: cur.stable ? P.fg : P.bad, text: 'With momentum', w: 2.6 }];
+      if (mirage) series.push({ v: train(ceg.worstSeq, st.beta, steps), color: P.bad, text: 'Cycled', w: 2.2 });
+      const low = Math.min(0, ...series.flatMap(s => s.v)), lo = grows ? -4 : Math.max(-1.2, low < -.02 ? low - .1 : -.06);
+      const { X, Y, box } = Plots.frame(ctx, w, h, { l: 34, r: 10, t: 8, b: 26 }, { lo: 0, hi: steps, ticks: [0, steps / 2, steps], title: 'Training steps', titleAt: .27 }, { lo, hi: top, ticks: grows ? [-4, -2, 0, 2, 4] : lo < -.45 ? [-.5, 0, .5, 1] : [0, .5, 1] });
+      Plots.line(ctx, [[box.x, Y(0)], [box.x + box.w, Y(0)]], P['line-2'], 1.2);
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y - 2, box.w * runShare + 1, box.h + 4); ctx.clip();
+      for (const s of series) { s.pts = s.v.map((v, t) => [X(t), Y(clamp(v, lo - 1, top + 1))]); Plots.line(ctx, s.pts, s.color, s.w, s.dash); }
+      ctx.restore();
+      if (runShare === 1) Plots.nameCurves(ctx, series.map(s => ({ pts: s.pts.filter(p => p[1] > box.y && p[1] < box.y + box.h), text: s.text, color: s.color })), { box });
+    }
+    function replay() {
+      if (VPB.reducedMotion()) { runShare = 1; return; }
+      const t0 = performance.now(), run = replay.id = {};
+      const tick = now => { if (replay.id !== run) return; runShare = Math.min(1, Math.max(0, (now - t0) / 1100)); if (lastCeg) drawRun(lastCeg); if (runShare < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // The worst schedule, as four bars against the line each of them respects
+    // =========================================================================
+    function drawCycle(ceg) {
+      const w = cvCy.clientWidth, h = cvCy.clientHeight; if (!w || !h) return;
+      const ctx = VPB.fit(cvCy, w, h), P = Plots.palette(), edge = 1 - st.beta; ctx.clearRect(0, 0, w, h);
+      const hi = Math.max(1, Math.ceil((Math.max(ceg.aHi, edge) + .12) * 5) / 5);
+      const { Y, box } = Plots.frame(ctx, w, h, { l: 40, r: 8, t: 6, b: 24 }, { lo: 0, hi: 1, ticks: [] }, { lo: 0, hi, ticks: hi > 1.2 ? [0, .5, 1, 1.5].filter(v => v <= hi) : [0, .5, 1], title: '*α*' });
+      ctx.fillStyle = Plots.css(P.rgb.c1, P.dark ? .16 : .09); ctx.fillRect(box.x, Y(ceg.aHi), box.w, Y(ceg.aLo) - Y(ceg.aHi));
+      const step = box.w / 4, bw = Math.min(54, step * .56), bad = ceg.worstR > 1;
+      ceg.worstSeq.forEach((a, i) => {
+        const x = box.x + step * (i + .5);
+        ctx.fillStyle = bad ? P.bad : P.c1; ctx.fillRect(x - bw / 2, Y(a), bw, Math.max(2, Y(0) - Y(a)));
+        VPB.label(ctx, a.toFixed(2), x, a / hi > .26 ? Y(a) + 17 : Y(a) - 6, { px: 13, w: 620, align: 'center', color: a / hi > .26 ? P.surface : P.fg });
+        VPB.label(ctx, `Step ${i + 1}`, x, h - 7, { px: 12.5, align: 'center', color: P.muted });
+      });
+      if (edge > 0 && edge < hi) { Plots.line(ctx, [[box.x, Y(edge)], [box.x + box.w, Y(edge)]], P.fg, 1.6, [4, 3]); Plots.text(ctx, 'Stable below this if held still', box.x + 4, Y(edge) - 6, { px: 12.5, w: 560, color: P.fg }); }
+    }
+
+    // =========================================================================
+    // Words and numbers
+    // =========================================================================
+    const badge = (el, t, s) => { el.className = 'badge ' + (t === 'flat' ? 'flat' : 'badge-' + t); el.textContent = s; };
+    const signed = v => (Math.abs(v) < 5e-5 ? '0.0000' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(4));
+    let lastCeg = null;
     function update() {
-      const cur = evalPoint(st.alpha, st.beta);
-      const ceg = runSwitchingCegar(st.alpha, st.beta, st.da, 200);
-      document.getElementById('val-alpha').textContent = st.alpha.toFixed(3);
-      document.getElementById('val-beta').textContent = st.beta.toFixed(3);
-      document.getElementById('val-da').textContent = st.da.toFixed(3);
-      document.getElementById('sl-alpha').value = st.alpha;
-      document.getElementById('sl-beta').value = st.beta;
-      document.getElementById('sl-da').value = st.da;
-      document.getElementById('sl-a-lbl').textContent = st.alpha.toFixed(3);
-      document.getElementById('k-rho').textContent = cur.rho.toFixed(4);
-      document.getElementById('k-rho0').textContent = cur.rho0.toFixed(4);
-      document.getElementById('k-diff').textContent = `${(cur.rho - cur.rho0 >= 0 ? '+' : '') + (cur.rho - cur.rho0).toFixed(4)} vs GD`;
-      document.getElementById('k-ub').textContent = cur.ub.toFixed(4);
-      document.getElementById('k-lb').textContent = cur.lb.toFixed(4);
+      const cur = evalPoint(st.alpha, st.beta), ceg = lastCeg = runSwitchingCegar(st.alpha, st.beta, st.da, 200), set = (id, v) => { $(id).textContent = v; };
+      for (const [k, v] of [['alpha', st.alpha], ['beta', st.beta], ['da', st.da]]) { set('val-' + k, v.toFixed(3)); if (+$('sl-' + k).value !== v) $('sl-' + k).value = v; }
+      VPB.syncRanges(); set('sl-a-lbl', st.alpha.toFixed(3));
+      set('k-rho', cur.rho.toFixed(4)); set('k-rho0', cur.rho0.toFixed(4)); set('k-ub', cur.ub.toFixed(4)); set('k-lb', cur.lb.toFixed(4));
+      set('k-diff', `${signed(cur.rho - cur.rho0)} against no momentum${cur.beatsGD ? ', faster' : cur.stable ? '' : ', diverges'}`);
+      const bar = (id, v, k) => { $(id).style.setProperty('--w', clamp(v / 1.5, 0, 1) * 100); if (k) $(id).style.setProperty('--k', k); };
+      bar('bar-rho', cur.rho, cur.stable ? (cur.beatsGD ? 'var(--ok)' : 'var(--gold)') : 'var(--bad)'); bar('bar-rho0', cur.rho0);
+      $('bar-span').style.left = `${cur.lb / 1.5 * 100}%`; $('bar-span').style.right = `${100 - Math.min(1, cur.ub / 1.5) * 100}%`;
+      const best = 1 - 2 * Math.sqrt(st.alpha), mk = $('mk-best'); mk.style.visibility = best > .2 && best < .85 ? '' : 'hidden'; mk.style.left = `${best / .98 * 100}%`; mk.textContent = `${best.toFixed(2)}, best here`;
+
       const ok = cur.chRes < 1e-12 && gridViol === 0;
-      document.getElementById('seal-dot').style.background = ok ? 'var(--ok)' : 'var(--bad)';
-      document.getElementById('seal-text').textContent = `Cayley-Hamilton: ${cur.chRes.toExponential(1)} · ${gridViol} viol (${(GN+1)**2 + ceg.trials} live + ${BUNDLE.integrity_seal.checks_passed.toLocaleString()} recorded)`;
+      $('seal-dot').style.background = ok ? 'var(--ok)' : 'var(--bad)'; set('seal-short', ok ? 'Math verified (0 errors)' : 'Check failed');
+      set('seal-text', `${(GN + 1) ** 2 + ceg.trials} checked live + ${BUNDLE.integrity_seal.checks_passed.toLocaleString()} recorded, ${gridViol} violations`);
 
-      const pill = document.getElementById('v-pill'), txt = document.getElementById('v-text'), bn = document.getElementById('banner');
-      if (!cur.stable) {
-        bn.style.borderLeftColor = 'var(--bad)'; pill.textContent = 'Diverges (α+β ≥ 1)';
-        pill.style.background = 'var(--bad-bg)'; pill.style.color = 'var(--bad-ink)';
-        txt.innerHTML = `Instability cliff crossed: <strong>α + β = ${(st.alpha+st.beta).toFixed(3)} ≥ 1</strong> (ρ = ${cur.rho.toFixed(3)}).`;
-      } else if (cur.beatsGD) {
-        bn.style.borderLeftColor = 'var(--ok)'; pill.textContent = 'Momentum Wins';
-        pill.style.background = 'var(--ok-bg)'; pill.style.color = 'var(--ok-ink)';
-        txt.innerHTML = `Stale momentum accelerates convergence: <strong>ρ = ${cur.rho.toFixed(4)}</strong> vs stale GD <strong>${cur.rho0.toFixed(4)}</strong>.`;
-      } else {
-        bn.style.borderLeftColor = 'var(--warn)'; pill.textContent = 'Momentum Hurts';
-        pill.style.background = 'var(--warn-bg)'; pill.style.color = 'var(--warn-ink)';
-        txt.innerHTML = `Stable, but positive β slows convergence: <strong>ρ = ${cur.rho.toFixed(4)}</strong> vs stale GD <strong>${cur.rho0.toFixed(4)}</strong> (set β = 0).`;
-      }
-      document.getElementById('v-note').textContent = st.alpha < 0.25 ? `Optimal β*(α) = ${(1 - 2*Math.sqrt(st.alpha)).toFixed(3)}` : 'α ≥ 0.25 → β* = 0 (momentum always hurts)';
+      const sum = st.alpha + st.beta;
+      if (!cur.stable) { badge($('v-pill'), 'bad', 'Blows up'); $('v-text').innerHTML = `The error grows by <strong>${cur.rho.toFixed(3)}</strong> every step, because <span class="v">α</span> + <span class="v">β</span> = ${sum.toFixed(3)}, and it must stay below 1.`; }
+      else if (cur.beatsGD) { badge($('v-pill'), 'ok', 'Momentum helps'); $('v-text').innerHTML = `Each step leaves <strong>${cur.rho.toFixed(3)}</strong> of the error, against <strong>${cur.rho0.toFixed(3)}</strong> without momentum: about ${(Math.log(cur.rho) / Math.log(cur.rho0)).toFixed(1)}× fewer steps.`; }
+      else if (st.beta < 1e-9) { badge($('v-pill'), 'flat', 'No momentum'); $('v-text').innerHTML = `Each step leaves <strong>${cur.rho.toFixed(3)}</strong> of the error.`; }
+      else { badge($('v-pill'), 'warn', 'Momentum slows it'); $('v-text').innerHTML = `Stable, but each step leaves <strong>${cur.rho.toFixed(3)}</strong> of the error, against <strong>${cur.rho0.toFixed(3)}</strong> with no momentum at all.`; }
+      $('v-note').innerHTML = st.alpha < .25 ? `Best momentum for this step size: <span class="nw"><span class="v">β</span> = ${best.toFixed(3)}</span>` : 'From <span class="v">α</span> = 0.25 up, the best momentum is none';
 
-      const cp = document.getElementById('cegar-pill');
-      const mirage = ceg.intervalAllStable && ceg.worstR > 1.0;
-      if (mirage) {
-        cp.textContent = 'Mirage (JSR > 1!)'; cp.style.background = 'var(--bad-bg)'; cp.style.color = 'var(--bad-ink)';
-      } else if (ceg.flips > 0) {
-        cp.textContent = `Fragile (${(ceg.flipRate*100).toFixed(0)}% flips)`; cp.style.background = 'var(--warn-bg)'; cp.style.color = 'var(--warn-ink)';
-      } else {
-        cp.textContent = cur.stable ? 'Safe (0% flips)' : 'Stable (0% flips)';
-        cp.style.background = cur.stable ? 'var(--ok-bg)' : 'var(--surface-2)'; cp.style.color = cur.stable ? 'var(--ok-ink)' : 'var(--fg)';
-      }
-      document.getElementById('c-wrho').textContent = ceg.worstR.toFixed(4);
-      document.getElementById('c-flips').textContent = `${(ceg.flipRate * 100).toFixed(1)}%`;
-      document.getElementById('c-detail').textContent = `Worst period-4 α=[${ceg.worstSeq.map(x=>x.toFixed(3)).join(', ')}] → ρ¹/⁴=${ceg.worstR.toFixed(4)} (frozen max on [${ceg.aLo.toFixed(2)},${ceg.aHi.toFixed(2)}] ${ceg.intervalAllStable ? '< 1' : '≥ 1'})`;
+      let frozen = 0; for (let i = 0; i <= 40; i++) frozen = Math.max(frozen, evalPoint(lerp(ceg.aLo, ceg.aHi, i / 40), st.beta).rho);
+      const mirage = ceg.intervalAllStable && ceg.worstR > 1;
+      if (mirage) badge($('cegar-pill'), 'bad', 'Mirage: it blows up');
+      else if (ceg.flips) badge($('cegar-pill'), 'warn', `Fragile (${(ceg.flipRate * 100).toFixed(0)}% flips)`);
+      else badge($('cegar-pill'), cur.stable ? 'ok' : 'flat', cur.stable ? 'Safe (0% flips)' : 'Diverges either way');
+      set('c-wrho', ceg.worstR.toFixed(4)); $('c-wrho').style.color = ceg.worstR > 1 ? 'var(--bad-ink)' : ''; set('c-frozen', frozen.toFixed(4)); $('c-frozen').style.color = frozen >= 1 ? 'var(--bad-ink)' : ''; set('c-flips', `${(ceg.flipRate * 100).toFixed(1)}%`);
+      set('c-detail', mirage ? 'Each setting shrinks the error on its own. In this order they grow it.' : ceg.worstR > 1 ? 'Some of these step sizes are unstable on their own, so this is no surprise.' : 'Even the worst order found still shrinks the error.');
 
-      document.getElementById('fb-text').value =
+      $('fb-text').value =
         `OFF-SLICE SWITCHING CHECK at (alpha=${st.alpha.toFixed(4)}, beta=${st.beta.toFixed(4)}, dAlpha=${st.da.toFixed(3)}):\n` +
         `- Frozen rho=${cur.rho.toFixed(6)} (rho0=${cur.rho0.toFixed(6)}, ub=${cur.ub.toFixed(6)}, lb=${cur.lb.toFixed(6)}).\n` +
         `- Worst period-4 schedule [${ceg.worstSeq.map(x=>x.toFixed(4)).join(',')}] gives rho^(1/4)=${ceg.worstR.toFixed(6)} (all frozen stable: ${ceg.intervalAllStable}).\n` +
         `Task: Derive a tight sufficient stability margin on (alpha_min, alpha_max, beta) guaranteeing joint spectral radius < 1 under arbitrary curvature switching.`;
-      draw3D(); drawSlice(); drawMap();
+      paint();
     }
+    const paint3D = Plots.perFrame(draw3D), paint = Plots.perFrame(() => { draw3D(); drawSlice(); drawMap(); if (lastCeg) { drawRun(lastCeg); drawCycle(lastCeg); } });
 
-    function applyTour(k) {
+    // =========================================================================
+    // Interactions
+    // =========================================================================
+    function applyTour(k, instant = false) {
       const t = TOURS[k]; if (!t) return;
-      st.tour = k; st.alpha = t.a; st.beta = t.b; st.da = t.da; st.yaw = t.cam[0]; st.pitch = t.cam[1];
+      Object.assign(st, { tour: k, last: k, alpha: t.a, beta: t.b, da: t.da });
       document.querySelectorAll('.tour-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.tour) === k));
-      document.getElementById('tour-callout').innerHTML = t.txt;
-      update();
+      document.querySelectorAll('.pin-btn').forEach(b => b.classList.remove('active'));
+      $('tour-callout').innerHTML = t.txt; $('btn-tour-next').textContent = t.next; $('btn-tour-next').dataset.to = t.to;
+      update(); setCam(t.cam); camera.fly(CAMS[t.cam], instant); if (!instant) replay();
     }
-    function exitTour() {
-      if (st.tour !== null) {
-        st.tour = null;
-        document.querySelectorAll('.tour-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById('tour-callout').innerHTML = `<strong>Exploring freely:</strong> α=${st.alpha.toFixed(3)}, β=${st.beta.toFixed(3)}, ±Δα=${st.da.toFixed(3)}. Click a tour button above to return.`;
-      }
+    function explore(change) {
+      Object.assign(st, change);
+      if (st.tour !== null) { st.tour = null; document.querySelectorAll('.tour-btn').forEach(b => b.classList.remove('active')); $('btn-tour-next').textContent = `Return to step ${st.last}`; $('btn-tour-next').dataset.to = st.last; }
+      document.querySelectorAll('.pin-btn').forEach(b => b.classList.toggle('active', +b.dataset.a === st.alpha && +b.dataset.b === st.beta && +b.dataset.da === st.da));
+      $('tour-callout').innerHTML = `<strong>Exploring freely</strong> at <span class="v">α</span> = ${st.alpha.toFixed(3)}, <span class="v">β</span> = ${st.beta.toFixed(3)}. Pick any step above to rejoin the tour.`;
+      replay.id = null; runShare = 1; update();
     }
-
     document.querySelectorAll('.tour-btn').forEach(b => b.addEventListener('click', () => applyTour(Number(b.dataset.tour))));
-    document.querySelectorAll('.pin-btn').forEach(b => b.addEventListener('click', () => {
-      st.alpha = +b.dataset.a; st.beta = +b.dataset.b; st.da = +b.dataset.da; exitTour(); update();
-    }));
-    document.getElementById('sl-alpha').addEventListener('input', e => { st.alpha = +e.target.value; exitTour(); update(); });
-    document.getElementById('sl-beta').addEventListener('input', e => { st.beta = +e.target.value; exitTour(); update(); });
-    document.getElementById('sl-da').addEventListener('input', e => { st.da = +e.target.value; update(); });
-    document.getElementById('cam-iso').addEventListener('click', () => { st.yaw = -0.66; st.pitch = 0.48; draw3D(); });
-    document.getElementById('cam-cusp').addEventListener('click', () => { st.yaw = -0.35; st.pitch = 0.36; draw3D(); });
-    document.getElementById('cam-top').addEventListener('click', () => { st.yaw = 0; st.pitch = 1.48; draw3D(); });
-    document.getElementById('btn-theme').addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      draw3D(); drawSlice(); drawMap();
+    $('btn-tour-next').addEventListener('click', e => applyTour(Number(e.currentTarget.dataset.to)));
+    document.querySelectorAll('.pin-btn').forEach(b => b.addEventListener('click', () => explore({ alpha: +b.dataset.a, beta: +b.dataset.b, da: +b.dataset.da })));
+    $('sl-alpha').addEventListener('input', e => explore({ alpha: +e.target.value }));
+    $('sl-beta').addEventListener('input', e => explore({ beta: +e.target.value }));
+    $('sl-da').addEventListener('input', e => explore({ da: +e.target.value }));
+    for (const k of Object.keys(CAMS)) $('cam-' + k).addEventListener('click', () => { setCam(k); camera.fly(CAMS[k]); });
+    for (const k of LAYERS) $('tog-' + k).addEventListener('change', () => paint3D());
+    $('btn-copy').addEventListener('click', e => VPB.copy(e.currentTarget, $('fb-text').value, $('fb-text')));
+    Plots.orbit(cv3, st, {
+      draw: paint3D, onGrab: () => { camera.stop(); setCam(''); },
+      onTap: (x, y) => {
+        if (!lastScene) return;
+        let best = null, score = 1e9;
+        for (const row of G) for (const c of row) { const q = lastScene.at(c.alpha, c.beta, c.rho), d = Math.hypot(q.x - x, q.y - y); if (d < 26 && d + q.far * 4 < score) { score = d + q.far * 4; best = c; } }
+        if (best) explore({ alpha: best.alpha, beta: best.beta });
+      }
     });
-    document.getElementById('btn-copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(document.getElementById('fb-text').value); } catch {}
+    Plots.scrub(cvSl, x => explore({ beta: clamp((x - slPad.l) / (cvSl.clientWidth - slPad.l - slPad.r), 0, .98) }), { axis: 'x' });
+    Plots.scrub(cvMp, (x, y, phase) => {
+      const w = cvMp.clientWidth - mpPad.l - mpPad.r, h = cvMp.clientHeight - mpPad.t - mpPad.b;
+      const pin = phase === 'down' && BUNDLE.pinned_witnesses.find(p => Math.hypot(mpPad.l + p.coords.alpha / 1.2 * w - x, mpPad.t + (1 - p.coords.beta) * h - y) < 11);
+      explore(pin ? { ...pin.coords } : { alpha: clamp((x - mpPad.l) / w * 1.2, .01, 1.2), beta: clamp(1 - (y - mpPad.t) / h, 0, .98) });
     });
-
-    let drag3 = null;
-    cv3.addEventListener('pointerdown', e => { drag3 = { x: e.clientX, y: e.clientY, yaw: st.yaw, pitch: st.pitch }; cv3.setPointerCapture(e.pointerId); });
-    cv3.addEventListener('pointermove', e => { if (!drag3) return; st.yaw = drag3.yaw - (e.clientX - drag3.x)*0.008; st.pitch = clamp(drag3.pitch + (e.clientY - drag3.y)*0.007, 0.05, 1.5); draw3D(); });
-    cv3.addEventListener('pointerup', () => { drag3 = null; });
-    cvSl.addEventListener('pointerdown', e => {
-      const r = cvSl.getBoundingClientRect();
-      st.beta = clamp(((e.clientX - r.left - 38) / (r.width - 50)) * 0.98, 0, 0.98);
-      exitTour(); update();
-    });
-    cvMp.addEventListener('pointerdown', e => {
-      const r = cvMp.getBoundingClientRect();
-      st.alpha = clamp(((e.clientX - r.left - 38) / (r.width - 50)) * 1.2, 0.01, 1.2);
-      st.beta = clamp((1 - (e.clientY - r.top - 14) / (r.height - 40)) * 0.98, 0, 0.98);
-      exitTour(); update();
-    });
-
-    applyTour(1);
-    window.addEventListener('resize', () => { draw3D(); drawSlice(); drawMap(); });
+    VPB.onTheme(paint); VPB.fontsReady.then(paint);
+    const watch = new ResizeObserver(paint); [cv3, cvSl, cvMp, cvRun, cvCy].forEach(c => watch.observe(c));
+    window.__rigStep = (k, instant = true) => applyTour(k, instant);
+    applyTour(1, true);
   })();
   </script>
 </body>

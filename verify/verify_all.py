@@ -196,6 +196,28 @@ def main():
     m10 = copy.deepcopy(teff_bundle); m10["surface_grid"]["lower_bound"][0][0] = 99.0
     assert vb.validate_bundle(m10), "Failed to reject surface_grid lower_bound > exact!"
 
+    # A surface can respect its own bounds and still be the wrong surface. Recompute both sample grids from
+    # their theorems, and check that the stale-momentum grid and its pinned witnesses describe one system.
+    stale_bundle = json.loads((ROOT / "data" / "stale_momentum_witness_bundle.json").read_text())
+    sg, worst = stale_bundle["surface_grid"], 0.0
+    def one_step_late(a, b):
+        return float(np.max(np.abs(np.roots([1.0, -(1.0 + b), a + b]))))
+    for pin in stale_bundle["pinned_witnesses"]:
+        assert abs(one_step_late(**{"a": pin["coords"]["alpha"], "b": pin["coords"]["beta"]}) - pin["metrics"]["exact"]) < 1e-7, f"stale pin {pin['id']} off model"
+    for j, b_ in enumerate(sg["y_vals"]):
+        for i, a_ in enumerate(sg["x_vals"]):
+            worst = max(worst, abs(one_step_late(a_, b_) - sg["exact"][j][i]), abs(one_step_late(a_, 0.0) - sg["baseline"][j][i]))
+    assert worst < 2e-6, f"stale_momentum surface_grid is not the one-step-late system (max error {worst:.3g})"
+    sg = teff_bundle["surface_grid"]
+    for j, e_ in enumerate(sg["y_vals"]):
+        for i, t_ in enumerate(sg["x_vals"]):
+            c_ = (1.0 - e_ * e_) * (1.0 - t_) / (1.0 + t_)
+            assert abs(c_ - sg["exact"][j][i]) < 2e-6 and abs(c_ - e_ * e_ - sg["lower_bound"][j][i]) < 2e-6, "teff surface_grid off model"
+    viewer_src = (DEMOS / "bundle_viewer.html").read_text()
+    for sid, want in (("sample-stale-momentum", stale_bundle), ("sample-teff-gate", teff_bundle)):
+        got = json.loads(re.search(rf'<script id="{sid}" type="application/json">(.*?)</script>', viewer_src, re.S).group(1))
+        assert got == want, f"{sid} embedded in bundle_viewer.html differs from data/"
+
     # CLI crash checks (empty file, bad JSON, deep nesting, empirical_points=null must exit 1 with zero Traceback)
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=True) as empty_f, \
          tempfile.NamedTemporaryFile("w", suffix=".json", delete=True) as bad_f, \
