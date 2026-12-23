@@ -2,7 +2,7 @@
 
 Turn inherently 3D or visual tasks into verifiable hillclimbing loops for **any capable reasoning/coding model + local deterministic verifier** **without Goodharting** (neither scalar VLM aesthetic scores nor safety-only malicious compliance).
 
-**Plain-Language Intake Rule:** Accept casual, everyday descriptions (e.g., *"the arms look stiff"*, *"it glides like a conveyor belt"*). Before starting any multi-round verification or agent loop, reflect back a concise 5-bullet plain-English **"Here's what I'm assuming—veto anything wrong"** check covering the visual goal, motion/physics feel, hidden cameras to verify from, what counts as cheating, and when we will stop.
+**Plain-Language Intake Rule:** Accept casual, everyday descriptions (e.g., *"the arms look stiff"*, *"it glides like a conveyor belt"*). Before starting any multi-round verification or agent loop, reflect back a concise 5-bullet plain-English **"Here's what I'm assuming—veto anything wrong"** check covering the visual goal, motion/physics feel, hidden cameras to verify from, what counts as cheating, and when we will stop. State them and carry on in the same reply: a correction can come later, a reply with nothing checked helps nobody. Stop and ask only when you can't tell what is wanted at all.
 
 ---
 

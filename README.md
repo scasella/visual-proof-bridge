@@ -89,16 +89,19 @@ Works with **any strong reasoning or coding model**. The [front page](https://sc
 
 | Ask for | Good for | You get back |
 |---|---|---|
-| *“Check this code before I trust it”* | Limits, locks, caches, schedules: anything where timing or order matters | Assumptions to correct, a test script to run, and the exact input that breaks it, if there is one |
+| *“Check this code before I trust it”* | Limits, locks, caches, schedules: anything where timing or order matters | A yes or no, the exact steps that break it, a fix, and a check you can run again after every change |
 | *“Check my math or systems idea, and let me see it”* | A shortcut, formula or rule of thumb you think holds | A proof or a counterexample, a script that checks it, and a 3D chart you can poke at |
 | *“Build something that moves, without cheating”* | 3D scenes, animation and physics | The scene, a script that measures it, and views from cameras the AI didn’t tune for |
 | *“Tell me what I’m missing before I commit”* | A big decision, before there is anything to test | Things you treated as one that are really two, risky combinations, and guesses to check first |
 
+We tested the first one on 37 small programs. **Simply asking “can you check it before I ship it?” caught 89 of 91 hidden bugs**, so don’t expect the prompt to find many more. What it adds is a check to keep and a list of what wasn’t tested, every time. The other three have not been tested this way. [Every result, and what it doesn’t show](verify/prompt_trial/README.md)
+
 ### Use it anywhere
 
 1. **Plain Web Chat, Cursor, or Windsurf (Zero Install):**
-   Open [`prompts/`](prompts/README.md) and paste any of the four self-contained, model-agnostic prompts straight into ChatGPT, Claude, Gemini, `.cursor/rules/`, or `.windsurfrules`:
-   - [`prompts/01_formal_proof_compiler.md`](prompts/01_formal_proof_compiler.md) — *"Check this code before I trust it"* and *"Check my math or systems idea"*
+   Open [`prompts/`](prompts/README.md) and paste any of the self-contained, model-agnostic prompts straight into ChatGPT, Claude, Gemini, `.cursor/rules/`, or `.windsurfrules`:
+   - [`prompts/00_check_this_code.md`](prompts/00_check_this_code.md) — *"Check this code before I trust it"*
+   - [`prompts/01_formal_proof_compiler.md`](prompts/01_formal_proof_compiler.md) — *"Check my math or systems idea"*
    - [`prompts/02_visual_witness_rig.md`](prompts/02_visual_witness_rig.md) — *"Let me see and stress-test a verified proof"*
    - [`prompts/03_visual_physics_ratchet.md`](prompts/03_visual_physics_ratchet.md) — *"Build a 3D/visual/physics thing without cheating"*
    - [`prompts/04_think_deeper_reframe.md`](prompts/04_think_deeper_reframe.md) — *"Tell me what I'm missing before I commit"*
@@ -244,14 +247,16 @@ visual-proof-bridge/
 ├── examples/login_limiter/                # Everyday example: a limiter that passes its tests, the check, the fix
 ├── prompts/                               # Model-agnostic copy-paste prompts for web chat / Cursor / Windsurf
 │   ├── README.md
+│   ├── 00_check_this_code.md
 │   ├── 01_formal_proof_compiler.md
 │   ├── 02_visual_witness_rig.md
 │   ├── 03_visual_physics_ratchet.md
 │   └── 04_think_deeper_reframe.md
 ├── scripts/
-│   ├── install_skills.sh                  # Portable macOS/Linux installer for the 4 bundled skills
+│   ├── install_skills.sh                  # Portable macOS/Linux installer for the 5 bundled skills
 │   └── install_skills.ps1                 # Portable Windows PowerShell installer
 ├── skills/                                # Self-contained canonical agent skills + validate_bundle.py
+│   ├── check-this-code/SKILL.md
 │   ├── astra-math-compiler/SKILL.md
 │   ├── think-deeper-reframe/SKILL.md
 │   ├── visual-witness-rig/{SKILL.md, scripts/validate_bundle.py}
@@ -281,6 +286,7 @@ visual-proof-bridge/
 └── verify/
     ├── verify_all.py                      # Anti-mutation parity, pixel-parity (B & D), WCAG, mobile & UX gate
     ├── verify_pages.py                    # Plain-words checks: login example, cup verdicts, claimed vs checked
+    ├── prompt_trial/                      # Does "Check this code" beat a plain request? 37 programs, every result
     ├── measure_walkers.py                 # Unified 48-frame kinematic + 13-segment Newtonian verifier
     ├── measure_qwen35_deltanet.py         # Self-contained CPU script reproducing Qwen3.5 + r0_gate_backtest
     ├── enrich_sample_bundles.py           # Deterministic surface_grid generator for sample bundles
@@ -295,10 +301,11 @@ visual-proof-bridge/
 ---
 
 <details>
-<summary><strong>How it works under the hood (4 canonical skills & verification suite)</strong></summary>
+<summary><strong>How it works under the hood (5 canonical skills & verification suite)</strong></summary>
 
 | Plain-English Goal | Underlying Skill(s) | Key Internal Mechanism |
 |---|---|---|
+| *"Check this code before I trust it"* | `check-this-code` | Long runs that feed the code its own results, a second simple version written from the promise, planted breaks to test the check itself, and one script to keep. |
 | *"Check my math/systems idea and let me see it"* | `astra-math-compiler` → `visual-witness-rig` | **Stage-Gated triage** (empirical measurements before formalization), executable verifier scripts emitting certified **`witness_bundle/v1`** JSON (with optional `surface_grid` for the zero-code Universal Viewer), six anti-false-confidence invariants, permanent live+recorded integrity seal, strict slice-matched overlays, and deterministic **CEGAR off-slice shaking**. Optional execution-tier notes included for `gpt-6.3-astra` / Codex CLI / Persistent mode. |
 | *"Build a 3D/visual/physics thing without cheating"* | `visual-math-rl-ratchet` | Three-layer deterministic verifier combining hard safety guards, **variational/physical liveness laws** (whole-body COM Cavagna recovery, multi-rate `≥ 10×` smoothness checks, phase-window contact), and **Newton–Euler contact-wrench & friction-cone closure** (ZMP for locomotion, Coulomb cones for manipulation), plus **held-out cameras** and a **monotonic defect-to-axiom ratchet** driven by onion-skin + telemetry sheets. |
 | *"Tell me what I'm missing before I commit"* | `think-deeper-reframe` | Clean-framing exit check followed by a 5-lens high-dimensional reframing audit (orthogonal hidden axes, 3+ variable corners, 1-to-1 cross-domain mechanisms, anti-anchoring inversion, and thin-air check). |

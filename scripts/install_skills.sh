@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Portable one-command installer for the 4 canonical Visual Proof Bridge skills.
+# Portable one-command installer for the 5 canonical Visual Proof Bridge skills.
 # Copies bundled skills into $HOME/.agents/skills/ and symlinks them into
 # Antigravity (~/.gemini/config/skills), Codex CLI (~/.codex/skills), and Claude Code (~/.claude/skills).
 
@@ -10,6 +10,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 SRC_SKILLS="$REPO_ROOT/skills"
 
 SKILLS=(
+  check-this-code
   astra-math-compiler
   think-deeper-reframe
   visual-witness-rig
@@ -36,4 +37,4 @@ for s in "${SKILLS[@]}"; do
   ln -sfn "../../.agents/skills/$s"    "$HOME/.claude/skills/$s"
 done
 
-echo "Installed and linked 4 skills into ~/.agents/skills, ~/.gemini/config/skills, ~/.codex/skills, and ~/.claude/skills."
+echo "Installed and linked 5 skills into ~/.agents/skills, ~/.gemini/config/skills, ~/.codex/skills, and ~/.claude/skills."

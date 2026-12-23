@@ -179,6 +179,7 @@
     .prompt blockquote footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13.5px; color: var(--muted); }
     .goal-num { font-weight: 560; color: var(--muted); }
     .prompt .back { margin-top: 12px; color: var(--fg); } .prompt .back b { font-weight: 640; }
+    .prompt .trial { margin-top: 12px; color: var(--muted); max-width: 60ch; }
     .prompt blockquote footer { flex-wrap: wrap; }
     .prompt footer div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .viewer-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px 56px; padding: 30px 0; border-bottom: 1px solid var(--line); align-items: center; }
@@ -367,11 +368,12 @@
           <div>
             <h3>“Check this code before I trust it”</h3>
             <p>For limits, locks, caches, schedules and anything else where timing or order matters.</p>
-            <p class="back"><b>You get back:</b> a list of assumptions to correct, a test script to run, and the exact input that breaks it, if there is one.</p>
+            <p class="back"><b>You get back:</b> a yes or no, the exact steps that break it, a fix, and a check you can run again after every change.</p>
+            <p class="trial">In our own trial, simply asking “can you check it?” caught nearly every bug too. With the full prompt, you also got a check to keep and a list of what wasn’t tested, every time. <a href="../verify/prompt_trial/README.md" data-repo="verify/prompt_trial">See the results</a></p>
           </div>
           <blockquote>
-            <p id="p0">My login page should allow at most 5 password tries a minute. Here is my code: [paste it]. First show me what you’re assuming so I can correct it. Then check every timing, not just a few, and draw me a map of where the limit holds and where it breaks.</p>
-            <footer><span class="goal-num">Checked code</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p0">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p0" data-file="01_formal_proof_compiler.md">Copy full prompt</button></div></footer>
+            <p id="p0">My login page must never allow more than 5 password tries in any 60 seconds. Here is my code: [paste it]. Can you check it before I ship it?</p>
+            <footer><span class="goal-num">Checked code</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p0">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p0" data-file="00_check_this_code.md">Copy full prompt</button></div></footer>
           </blockquote>
         </article>
         <article class="prompt">
@@ -381,7 +383,7 @@
             <p class="back"><b>You get back:</b> a proof or a counterexample, a script that checks it, and a 3D chart you can poke at.</p>
           </div>
           <blockquote>
-            <p id="p1">I think my caching shortcut stays accurate on short follow-ups but breaks on long ones. First show me your 5-bullet assumptions check, compile and verify when it beats doing nothing, and then build an interactive 3D explorer so I can inspect the real-world safe zone.</p>
+            <p id="p1">I think my caching shortcut stays accurate on short follow-ups but breaks on long ones. Tell me what you’re assuming, compile and verify when it beats doing nothing, and then build an interactive 3D explorer so I can inspect the real-world safe zone.</p>
             <footer><span class="goal-num">Proof and 3D chart</span><div><button type="button" class="btn btn-sm copy-prompt" data-target="p1">Only this text</button><button type="button" class="btn-primary btn-sm copy-full" data-target="p1" data-file="01_formal_proof_compiler.md">Copy full prompt</button></div></footer>
           </blockquote>
         </article>
@@ -419,7 +421,7 @@
       <div class="install">
         <div>
           <h3 style="font-size:20px">Use a coding agent on your own machine?</h3>
-          <p>Install the four skills from <a href="../README.md" data-repo="">this repository</a> and skip the pasting. All the prompts are in <a href="../prompts/README.md" data-repo="prompts"><code>prompts/</code></a>.</p>
+          <p>Install the five skills from <a href="../README.md" data-repo="">this repository</a> and skip the pasting. All the prompts are in <a href="../prompts/README.md" data-repo="prompts"><code>prompts/</code></a>.</p>
         </div>
         <div class="cmds">
           <div class="cmd" id="clone-row" hidden><span>First</span><code id="i0"></code><button type="button" class="btn btn-sm copy-prompt" data-target="i0">Copy</button></div>
@@ -840,7 +842,7 @@
     document.querySelectorAll('.copy-full').forEach(b => b.addEventListener('click', async () => {
       // the instructions live in prompts/. A page opened straight from disk can't read them, so copy the request alone and say so.
       let full = null;
-      try { const r = await fetch(`../prompts/${b.dataset.file}`); if (r.ok) full = await r.text(); } catch { /* opened from disk */ }
+      try { const r = await fetch(`../prompts/${b.dataset.file}`); if (r.ok) full = (await r.text()).replace(/\n---\s*\n+## Your Request[\s\S]*$/, ''); } catch { /* opened from disk */ }
       await VPB.copy(b, full ? `${full.trim()}\n\n---\n\n# My problem\n\n${request(b)}\n` : request(b));
       if (!full) b.textContent = `Copied. Add prompts/${b.dataset.file} above it`;
     }));

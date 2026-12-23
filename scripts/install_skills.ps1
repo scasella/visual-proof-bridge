@@ -1,4 +1,4 @@
-# Portable one-command Windows PowerShell installer for the 4 canonical Visual Proof Bridge skills.
+# Portable one-command Windows PowerShell installer for the 5 canonical Visual Proof Bridge skills.
 # Copies bundled skills into $HOME\.agents\skills\ and links (via NTFS junction, falling back to copy)
 # into Antigravity (.gemini\config\skills), Codex CLI (.codex\skills), and Claude Code (.claude\skills).
 
@@ -9,6 +9,7 @@ $RepoRoot  = Split-Path -Parent $ScriptDir
 $SrcSkills = Join-Path $RepoRoot "skills"
 
 $Skills = @(
+  "check-this-code",
   "astra-math-compiler",
   "think-deeper-reframe",
   "visual-witness-rig",
@@ -64,4 +65,4 @@ foreach ($s in $Skills) {
   }
 }
 
-Write-Host "Installed and linked 4 skills into $AgentDir, .gemini\config\skills, .codex\skills, and .claude\skills."
+Write-Host "Installed and linked 5 skills into $AgentDir, .gemini\config\skills, .codex\skills, and .claude\skills."

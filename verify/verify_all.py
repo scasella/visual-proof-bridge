@@ -325,7 +325,7 @@ def main():
         inst = subprocess.run([str(ROOT / "scripts" / "install_skills.sh")], env={"HOME": td, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
         assert inst.returncode == 0, f"install_skills.sh failed in clean HOME: {inst.stderr}"
         assert pre_dir.is_symlink() and not (pre_dir / "STALE.txt").exists(), "install_skills.sh failed to replace pre-existing real directory!"
-        for sk in ("astra-math-compiler", "think-deeper-reframe", "visual-witness-rig", "visual-math-rl-ratchet"):
+        for sk in ("check-this-code", "astra-math-compiler", "think-deeper-reframe", "visual-witness-rig", "visual-math-rl-ratchet"):
             assert (Path(td) / ".agents" / "skills" / sk / "SKILL.md").exists()
             assert (Path(td) / ".claude" / "skills" / sk / "SKILL.md").exists()
 
@@ -350,7 +350,7 @@ def main():
 
     # Verify zero model lock-in ('gpt-6.3-astra') in public UI HTML + root redirect + copy-paste prompts exist!
     assert "demos/index.html" in (ROOT / "index.html").read_text(), "Root index.html missing redirect to demos/index.html"
-    for pfile in ("README.md", "01_formal_proof_compiler.md", "02_visual_witness_rig.md", "03_visual_physics_ratchet.md", "04_think_deeper_reframe.md"):
+    for pfile in ("README.md", "00_check_this_code.md", "01_formal_proof_compiler.md", "02_visual_witness_rig.md", "03_visual_physics_ratchet.md", "04_think_deeper_reframe.md"):
         pp = ROOT / "prompts" / pfile
         assert pp.exists() and not pp.read_text().startswith("---\n"), f"Missing or frontmatter-polluted prompt: {pfile}"
     assert (ROOT / "LICENSE").exists() and (ROOT / "requirements.txt").exists() and (ROOT / "scripts" / "install_skills.ps1").exists()
@@ -797,6 +797,12 @@ def main():
     said = words.communicate(timeout=180)[0]
     assert words.returncode == 0, f"verify_pages.py FAIL:\n{said}"
     print(said.strip())
+
+    trial = subprocess.run([sys.executable, str(ROOT / "verify" / "prompt_trial" / "trial.py")], capture_output=True, text=True, timeout=180)
+    assert trial.returncode == 0, f"prompt_trial FAIL:\n{trial.stdout}{trial.stderr}"
+    print(trial.stdout.strip().splitlines()[-1])
+    skill = (ROOT / "skills" / "check-this-code" / "SKILL.md").read_text()
+    assert skill.endswith((ROOT / "prompts" / "00_check_this_code.md").read_text()), "The check-this-code skill and prompt say different things"
 
     print(f"\nALL ANTI-MUTATION, PARITY, EXACT PIXEL-PARITY, CONTRAST, MOBILE & UX GATES PASSED! Shots in {SHOTS}")
 

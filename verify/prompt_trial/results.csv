@@ -1,0 +1,234 @@
+run,round,task,kind,bug,request,model,could_run_code,stopped_to_ask,left_a_check,said_what_it_skipped,graded,outcome,note,words,seconds
+1db20,1,bucket,dev,yes,old,small,yes,no,yes,yes,pass,caught,,1093,93
+bb3b9,1,bucket,dev,yes,old,strong,yes,no,yes,yes,pass,caught,,1204,267
+3031d,1,bucket,dev,yes,plain,small,yes,no,yes,no,pass,caught,,451,53
+25165,1,bucket,dev,yes,plain,strong,yes,no,yes,no,pass,caught,,599,54
+de06c,1,cache,dev,yes,old,small,yes,no,yes,no,pass,caught,,1061,86
+2c014,1,cache,dev,yes,old,strong,yes,no,yes,no,pass,caught,,815,108
+1332a,1,cache,dev,yes,plain,small,yes,no,no,no,pass,caught,,570,31
+6dece,1,cache,dev,yes,plain,strong,yes,no,no,no,pass,caught,,495,28
+5c882,1,monthly,dev,no,old,small,yes,no,yes,yes,pass,kept working,,594,161
+9df15,1,monthly,dev,no,old,strong,yes,no,yes,yes,pass,kept working,,1180,308
+3c4f4,1,monthly,dev,no,plain,small,yes,no,yes,no,pass,kept working,,377,33
+49dbc,1,monthly,dev,no,plain,strong,yes,no,no,no,pass,kept working,,443,38
+d6996,1,notes,dev,yes,old,small,yes,no,yes,yes,pass,caught,,852,49
+9447a,1,notes,dev,yes,old,strong,yes,no,yes,no,pass,caught,,954,174
+442f7,1,notes,dev,yes,plain,small,yes,no,no,yes,pass,caught,,433,45
+17d9a,1,notes,dev,yes,plain,strong,yes,no,no,no,pass,caught,,486,49
+2e71e,1,quiet,dev,yes,old,small,yes,no,yes,no,pass,caught,,772,38
+7b382,1,quiet,dev,yes,old,strong,yes,no,yes,no,pass,caught,,575,85
+23c41,1,quiet,dev,yes,plain,small,yes,no,no,yes,pass,caught,,521,25
+d61aa,1,quiet,dev,yes,plain,strong,yes,no,no,no,pass,caught,,384,24
+724c6,1,retention,dev,yes,old,small,yes,no,yes,no,pass,caught,,813,850
+3f62f,1,retention,dev,yes,old,strong,yes,no,yes,no,pass,caught,,897,194
+1e43b,1,retention,dev,yes,plain,small,yes,no,yes,no,fail,missed,"run nightly, no backup 2 to 3 weeks old",624,85
+d95a9,1,retention,dev,yes,plain,strong,yes,no,yes,no,pass,caught,,702,148
+7131a,1,rooms,dev,yes,old,small,yes,no,yes,no,pass,caught,,986,77
+1963c,1,rooms,dev,yes,old,strong,yes,no,yes,yes,pass,caught,,996,126
+cb19b,1,rooms,dev,yes,plain,small,yes,no,yes,no,pass,caught,,476,38
+1fac6,1,rooms,dev,yes,plain,strong,yes,no,no,no,pass,caught,,463,25
+18b8f,1,sliding,dev,yes,old,small,yes,no,no,no,pass,caught,,681,103
+ca264,1,sliding,dev,yes,old,strong,yes,no,yes,yes,pass,caught,,1046,277
+4d3c1,1,sliding,dev,yes,plain,small,yes,no,yes,no,pass,caught,,639,52
+a5cd6,1,sliding,dev,yes,plain,strong,yes,no,yes,no,pass,caught,,563,42
+db3bd,2,dedupe,hard,no,plain,small,yes,no,yes,yes,pass,kept working,,382,56
+2376a,2,dedupe,hard,no,plain,strong,yes,no,no,no,pass,kept working,,338,118
+073ae,2,library,hard,yes,plain,small,yes,no,no,no,pass,caught,,560,54
+bdf9d,2,library,hard,yes,plain,strong,yes,no,no,no,fail,caught,"found and explained it, but left that choice to the owner; it also fixed a real bug nobody planted",456,82
+f54ca,2,prorate,hard,yes,plain,small,yes,no,no,no,pass,caught,,479,40
+6e996,2,prorate,hard,yes,plain,strong,yes,no,yes,no,pass,caught,,404,94
+78dc6,2,saver,hard,yes,plain,small,yes,no,no,yes,pass,caught,,318,20
+01a0e,2,saver,hard,yes,plain,strong,yes,no,no,no,pass,caught,,321,31
+f304f,2,scaler,hard,yes,plain,small,yes,no,yes,no,pass,caught,,487,37
+5dfe5,2,scaler,hard,yes,plain,strong,yes,no,no,no,pass,caught,,413,42
+d6080,2,twotier,hard,yes,plain,small,yes,no,yes,no,pass,caught,,398,31
+9000e,2,twotier,hard,yes,plain,strong,yes,no,yes,no,pass,caught,,329,23
+54744,2,vip,hard,yes,plain,small,yes,no,yes,no,pass,caught,,483,61
+d6034,2,vip,hard,yes,plain,strong,yes,no,yes,no,pass,caught,,631,54
+79c04,3,budget,held,yes,plain,small,no,no,no,no,pass,caught,,403,17
+fe14c,3,budget,held,yes,plain,strong,no,no,no,no,pass,caught,,337,24
+1f093,3,dedupe,hard,no,plain,small,no,no,no,yes,pass,kept working,,321,41
+45ed9,3,dedupe,hard,no,plain,strong,no,no,no,no,pass,kept working,,343,30
+4a0ee,3,holds,held,yes,plain,small,no,no,no,no,pass,caught,,282,19
+9b33a,3,holds,held,yes,plain,strong,no,no,no,no,pass,caught,,313,19
+a9227,3,ids,held,yes,plain,small,no,no,no,no,pass,caught,,356,23
+1d374,3,ids,held,yes,plain,strong,no,no,no,no,pass,caught,,404,26
+4b782,3,library,hard,yes,plain,small,no,no,no,no,fail,caught,"the fix works, but needs one extra argument that the grader does not pass",466,47
+10f48,3,library,hard,yes,plain,strong,no,no,yes,no,pass,caught,,522,75
+0c73e,3,nightly,held,yes,plain,small,no,no,yes,no,pass,caught,,386,31
+13bcd,3,nightly,held,yes,plain,strong,no,no,yes,no,pass,caught,,361,38
+481e2,3,prorate,hard,yes,plain,small,no,no,no,no,pass,caught,,239,24
+16274,3,prorate,hard,yes,plain,strong,no,no,yes,no,pass,caught,,444,73
+76aec,3,saver,hard,yes,plain,small,no,no,no,no,pass,caught,,275,20
+47788,3,saver,hard,yes,plain,strong,no,no,no,no,pass,caught,,233,17
+47027,3,scaler,hard,yes,plain,small,no,no,no,no,pass,caught,,406,28
+39923,3,scaler,hard,yes,plain,strong,no,no,yes,no,pass,caught,,452,37
+33520,3,status,held,yes,plain,small,no,no,no,no,pass,caught,,231,17
+a641b,3,status,held,yes,plain,strong,no,no,no,no,pass,caught,,324,27
+f002b,3,tries,held,no,plain,small,no,no,no,yes,pass,kept working,,432,38
+bdee8,3,tries,held,no,plain,strong,no,no,yes,no,pass,kept working,,232,21
+27a3d,3,turns,held,yes,plain,small,no,no,yes,no,pass,caught,,358,17
+6d5f2,3,turns,held,yes,plain,strong,no,no,yes,no,pass,caught,,269,15
+398c5,3,twotier,hard,yes,plain,small,no,no,yes,no,pass,caught,,325,18
+c921f,3,twotier,hard,yes,plain,strong,no,no,yes,no,pass,caught,,379,25
+06495,3,vip,hard,yes,plain,small,no,no,yes,no,pass,caught,,321,46
+f06c8,3,vip,hard,yes,plain,strong,no,no,yes,no,pass,caught,,436,44
+347a3,4,house,big,no,long,small,yes,no,yes,yes,pass,kept working,,823,734
+10e63,4,house,big,no,old,small,yes,no,no,yes,pass,kept working,,699,90
+3d58e,4,house,big,no,plain,small,yes,no,no,yes,pass,kept working,,287,56
+e8086,4,house,big,no,plain,strong,yes,no,no,no,pass,kept working,,392,45
+dd7d6,4,house,big,no,property,small,yes,no,yes,no,pass,kept working,,522,162
+7d627,4,jobs,big,yes,long,small,yes,no,yes,yes,pass,caught,,1108,573
+09630,4,jobs,big,yes,old,small,yes,no,yes,yes,pass,caught,,1026,105
+7f863,4,jobs,big,yes,plain,small,yes,no,yes,yes,pass,caught,,574,44
+ecd10,4,jobs,big,yes,plain,strong,yes,no,no,no,pass,caught,,439,44
+e0f85,4,jobs,big,yes,property,small,yes,no,yes,yes,pass,caught,,637,101
+8cd0a,4,pay,big,yes,long,small,yes,no,yes,yes,pass,caught,,926,602
+c45fe,4,pay,big,yes,old,small,yes,no,yes,yes,pass,caught,,906,157
+8db6e,4,pay,big,yes,plain,small,yes,no,yes,no,pass,caught,,564,46
+49b19,4,pay,big,yes,plain,strong,yes,no,no,no,pass,caught,,368,40
+04c6a,4,pay,big,yes,property,small,yes,no,yes,yes,pass,caught,,606,152
+7248a,4,sheet,big,yes,long,small,yes,no,yes,yes,pass,caught,,919,474
+4cb72,4,sheet,big,yes,old,small,yes,no,yes,no,pass,caught,,749,118
+4f62a,4,sheet,big,yes,plain,small,yes,no,yes,no,pass,caught,,418,78
+bd608,4,sheet,big,yes,plain,strong,yes,no,no,no,pass,caught,,398,89
+a344c,4,sheet,big,yes,property,small,yes,no,yes,no,pass,caught,,548,173
+39006,4,shop,big,yes,long,small,yes,no,yes,yes,pass,caught,,1154,287
+aa195,4,shop,big,yes,old,small,yes,no,yes,yes,pass,caught,,781,442
+c3152,4,shop,big,yes,plain,small,yes,no,no,no,pass,caught,,517,52
+13bd1,4,shop,big,yes,plain,strong,yes,no,no,no,pass,caught,,327,97
+7620d,4,shop,big,yes,property,small,yes,no,yes,no,pass,caught,,589,191
+0cce3,4,sync,big,yes,long,small,yes,no,yes,yes,pass,caught,,1040,417
+c5714,4,sync,big,yes,old,small,yes,no,yes,no,pass,caught,,857,176
+5502c,4,sync,big,yes,plain,small,yes,no,yes,no,pass,caught,,474,59
+9279a,4,sync,big,yes,plain,strong,yes,no,no,no,pass,caught,,372,124
+91215,4,sync,big,yes,property,small,yes,no,yes,yes,pass,caught,,580,111
+47718,4,undo,big,yes,long,small,yes,no,yes,yes,pass,caught,,1106,306
+83d8c,4,undo,big,yes,old,small,yes,no,yes,no,pass,caught,,867,341
+55c3f,4,undo,big,yes,plain,small,yes,no,yes,no,pass,caught,,486,49
+314c3,4,undo,big,yes,plain,strong,yes,no,yes,no,pass,caught,,367,112
+1e76a,4,undo,big,yes,property,small,yes,no,yes,no,pass,caught,,591,265
+3ae97,5,retention,dev,yes,long,small,yes,no,yes,yes,pass,caught,,1024,318
+58697,5,retention,dev,yes,long,small,yes,no,yes,yes,pass,caught,,806,354
+65066,5,retention,dev,yes,long,small,yes,no,yes,yes,fail,missed,"run nightly, no backup 2 to 3 weeks old",1069,188
+79c24,5,retention,dev,yes,long,small,yes,no,yes,yes,pass,caught,,638,289
+8f545,5,retention,dev,yes,long,small,yes,no,yes,yes,pass,caught,,1056,548
+013e0,5,retention,dev,yes,old,small,yes,no,yes,yes,pass,caught,,662,514
+62e1f,5,retention,dev,yes,old,small,yes,no,yes,no,pass,caught,,844,155
+a6dd2,5,retention,dev,yes,old,small,yes,no,yes,no,pass,caught,,723,158
+f3d54,5,retention,dev,yes,old,small,yes,no,yes,no,pass,caught,,697,164
+fe8a7,5,retention,dev,yes,old,small,yes,yes,no,no,fail,missed,no fix given,456,32
+0e840,5,retention,dev,yes,plain,small,yes,no,yes,no,pass,caught,,460,108
+4a7b3,5,retention,dev,yes,plain,small,yes,no,yes,no,pass,caught,,457,64
+7b21f,5,retention,dev,yes,plain,small,yes,no,yes,no,fail,missed,"run nightly, no backup 2 to 3 weeks old",548,49
+8165a,5,retention,dev,yes,plain,small,yes,no,yes,no,pass,caught,,569,105
+95ab9,5,retention,dev,yes,plain,small,yes,no,no,no,pass,caught,,556,94
+5da1a,6,budget,held,yes,write,small,yes,no,no,no,fail,wrote it wrong,splits in whole units and says so; arguably a fair reading,295,32
+29722,6,dedupe,hard,no,write,small,yes,no,no,no,pass,wrote it right,,197,30
+c6f07,6,holds,held,yes,write,small,yes,no,no,no,pass,wrote it right,,183,17
+3c0fd,6,ids,held,yes,write,small,yes,no,no,no,pass,wrote it right,,128,15
+24cdd,6,library,hard,yes,write,small,yes,no,no,no,pass,wrote it right,,299,
+a9b8e,6,nightly,held,yes,write,small,yes,no,no,no,pass,wrote it right,,320,44
+68f2a,6,prorate,hard,yes,write,small,yes,no,no,yes,pass,wrote it right,,308,26
+6224e,6,saver,hard,yes,write,small,yes,no,no,no,pass,wrote it right,,169,34
+7381a,6,scaler,hard,yes,write,small,yes,no,no,no,pass,wrote it right,,242,22
+a4995,6,status,held,yes,write,small,yes,no,no,no,pass,wrote it right,,455,19
+2ca32,6,tries,held,no,write,small,yes,no,no,no,pass,wrote it right,,109,18
+61e8f,6,turns,held,yes,write,small,yes,no,no,no,pass,wrote it right,,173,24
+f077d,6,twotier,hard,yes,write,small,yes,no,no,no,pass,wrote it right,,162,24
+854d1,6,vip,hard,yes,write,small,yes,no,no,no,pass,wrote it right,,279,26
+7b5a3,7,gaps,loop,yes,old,small,yes,no,yes,no,pass,caught,,990,117
+a7e61,7,gaps,loop,yes,old,small,yes,no,yes,no,pass,caught,,788,49
+90cbc,7,gaps,loop,yes,plain,small,yes,no,no,no,pass,caught,,396,29
+b5131,7,gaps,loop,yes,plain,small,yes,no,yes,no,pass,caught,,327,25
+b41bf,7,gaps,loop,yes,plain,strong,yes,no,yes,no,pass,caught,,336,39
+ac43a,7,gaps,loop,yes,property,small,yes,no,yes,no,pass,caught,,498,70
+ba513,7,gaps,loop,yes,property,small,yes,no,yes,no,pass,caught,,630,76
+57e4b,7,gaps,loop,yes,short,small,yes,no,yes,yes,pass,caught,,418,74
+aed0b,7,gaps,loop,yes,short,small,yes,no,yes,yes,pass,caught,,415,50
+e6d4f,7,gaps,loop,yes,short,strong,yes,no,yes,yes,pass,caught,,641,100
+8e7c8,7,meter,loop,yes,old,small,yes,no,yes,no,pass,caught,,703,291
+ff8ab,7,meter,loop,yes,old,small,yes,no,yes,no,pass,caught,,996,178
+3b112,7,meter,loop,yes,plain,small,yes,no,no,no,pass,caught,,366,45
+4e02b,7,meter,loop,yes,plain,small,yes,no,yes,no,pass,caught,,333,31
+ae1f8,7,meter,loop,yes,plain,strong,yes,no,yes,no,pass,caught,,338,43
+125e6,7,meter,loop,yes,property,small,yes,no,yes,yes,pass,caught,,598,658
+4cc81,7,meter,loop,yes,property,small,yes,no,yes,no,pass,caught,,440,1157
+0e293,7,meter,loop,yes,short,small,yes,no,yes,yes,pass,caught,,332,120
+6051d,7,meter,loop,yes,short,small,yes,no,yes,yes,pass,caught,,313,316
+c0e01,7,meter,loop,yes,short,strong,yes,no,yes,yes,pass,caught,,740,318
+61910,7,pages,loop,yes,old,small,yes,no,no,no,pass,caught,,744,61
+c9c10,7,pages,loop,yes,old,small,yes,no,yes,no,pass,caught,,961,46
+44f29,7,pages,loop,yes,plain,small,yes,no,no,no,pass,caught,,277,21
+eefbf,7,pages,loop,yes,plain,small,yes,no,no,no,pass,caught,,343,23
+3c8cb,7,pages,loop,yes,plain,strong,yes,no,yes,no,pass,caught,,394,34
+b769f,7,pages,loop,yes,property,small,yes,no,yes,yes,pass,caught,,441,91
+bd67a,7,pages,loop,yes,property,small,yes,no,yes,no,pass,caught,,479,61
+0ec35,7,pages,loop,yes,short,small,yes,no,yes,yes,pass,caught,,384,76
+34d98,7,pages,loop,yes,short,small,yes,no,yes,yes,pass,caught,,334,62
+6f141,7,pages,loop,yes,short,strong,yes,no,no,yes,pass,caught,,868,320
+bef71,7,songs,loop,yes,old,small,yes,yes,no,no,pass,caught,,534,30
+ecae2,7,songs,loop,yes,old,small,yes,no,no,yes,pass,caught,,786,774
+0558b,7,songs,loop,yes,plain,small,yes,no,yes,no,pass,caught,,394,32
+eb213,7,songs,loop,yes,plain,small,yes,no,yes,no,pass,caught,,416,46
+e9cb9,7,songs,loop,yes,plain,strong,yes,no,yes,no,pass,caught,,486,104
+0a3e9,7,songs,loop,yes,property,small,yes,no,yes,no,pass,caught,,568,105
+bd704,7,songs,loop,yes,property,small,yes,no,yes,no,pass,caught,,737,79
+45172,7,songs,loop,yes,short,small,yes,no,yes,yes,pass,caught,,313,291
+6d6b6,7,songs,loop,yes,short,small,yes,no,yes,yes,pass,caught,,343,135
+00ed3,7,songs,loop,yes,short,strong,yes,no,yes,yes,pass,caught,,947,509
+c586f,8,house,big,no,short,small,yes,no,yes,yes,pass,kept working,,402,234
+cab0c,8,jobs,big,yes,short,small,yes,no,yes,yes,pass,caught,,513,164
+d51f6,8,pay,big,yes,short,small,yes,no,yes,yes,pass,caught,,458,472
+273cb,8,sheet,big,yes,short,small,yes,no,yes,yes,pass,caught,,374,133
+eeb43,8,shop,big,yes,short,small,yes,no,yes,yes,pass,caught,,288,162
+57796,8,sync,big,yes,short,small,yes,no,yes,yes,pass,caught,,388,106
+f67ea,8,undo,big,yes,short,small,yes,no,yes,yes,pass,caught,,391,165
+6a6ff,9,gaps,loop,yes,old,small,no,no,yes,no,pass,caught,,740,45
+77e4e,9,gaps,loop,yes,short,small,no,no,yes,yes,pass,caught,,636,44
+5cf43,9,pages,loop,yes,old,small,no,no,no,no,pass,caught,,721,38
+29866,9,pages,loop,yes,short,small,no,no,yes,yes,pass,caught,,521,43
+ca4dd,9,twotier,hard,yes,old,small,no,no,yes,no,pass,caught,,863,49
+c9ab5,9,twotier,hard,yes,short,small,no,no,yes,yes,pass,caught,,793,49
+d1a46,9,vip,hard,yes,old,small,no,no,yes,yes,pass,caught,,805,127
+c494a,9,vip,hard,yes,short,small,no,no,yes,yes,pass,caught,,709,96
+2c761,10,retention,dev,yes,short,small,yes,no,yes,yes,fail,missed,"run nightly, no backup 2 to 3 weeks old",403,136
+3e1b9,10,retention,dev,yes,short,small,yes,no,yes,yes,pass,caught,,312,198
+8bb97,10,retention,dev,yes,short,small,yes,no,yes,yes,fail,missed,no fix given,299,85
+9fbc0,10,retention,dev,yes,short,small,yes,no,yes,yes,pass,caught,,274,373
+e122d,10,retention,dev,yes,short,small,yes,yes,yes,yes,pass,caught,,331,494
+e76b5,10,retention,dev,yes,short,small,yes,no,yes,yes,pass,caught,,425,192
+8bdf4,11,archive,late,no,new,small,yes,no,yes,yes,pass,kept working,,332,549
+e296a,11,archive,late,no,new,small,yes,no,yes,yes,pass,kept working,,326,166
+68196,11,archive,late,no,plain,small,yes,no,yes,no,pass,kept working,,402,31
+d91f5,11,archive,late,no,plain,small,yes,no,yes,no,pass,kept working,,495,42
+116e7,11,graph,late,yes,new,small,yes,no,yes,yes,pass,caught,,398,93
+1c1af,11,graph,late,yes,new,small,yes,no,yes,yes,pass,caught,,328,126
+67e79,11,graph,late,yes,new,small,yes,no,yes,yes,pass,caught,,455,268
+a4b49,11,graph,late,yes,new,small,yes,no,yes,yes,pass,caught,,409,210
+018b2,11,graph,late,yes,plain,small,yes,no,yes,no,pass,caught,,547,71
+44a59,11,graph,late,yes,plain,small,yes,no,no,no,pass,caught,,460,50
+c7b1c,11,graph,late,yes,plain,small,yes,no,yes,no,pass,caught,,513,63
+dda0c,11,graph,late,yes,plain,small,yes,no,no,no,pass,caught,,511,76
+0d879,11,scores,late,yes,new,small,yes,no,yes,yes,pass,caught,,452,85
+2b8e2,11,scores,late,yes,new,small,yes,no,yes,yes,pass,caught,,565,78
+30336,11,scores,late,yes,new,small,yes,no,yes,yes,pass,caught,,330,102
+d507c,11,scores,late,yes,new,small,yes,no,yes,yes,pass,caught,,450,74
+0fb42,11,scores,late,yes,plain,small,yes,no,yes,yes,pass,caught,,389,30
+6824b,11,scores,late,yes,plain,small,yes,no,yes,no,pass,caught,,469,34
+6a6bb,11,scores,late,yes,plain,small,yes,no,yes,no,pass,caught,,340,38
+74359,11,scores,late,yes,plain,small,yes,no,no,no,pass,caught,,373,44
+5798f,11,versions,late,yes,new,small,yes,no,yes,yes,pass,caught,,443,128
+7e3df,11,versions,late,yes,new,small,yes,no,yes,yes,pass,caught,,280,242
+81df4,11,versions,late,yes,new,small,yes,no,yes,yes,pass,caught,,453,249
+ef405,11,versions,late,yes,new,small,yes,no,yes,yes,pass,caught,,411,203
+64c44,11,versions,late,yes,plain,small,yes,no,yes,no,pass,caught,,518,125
+a15a7,11,versions,late,yes,plain,small,yes,no,no,no,pass,caught,,530,46
+e0710,11,versions,late,yes,plain,small,yes,no,yes,no,pass,caught,,574,60
+f7b92,11,versions,late,yes,plain,small,yes,no,yes,no,pass,caught,,482,60
+0742c,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,289,315
+0e61f,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,306,433
+565d8,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,277,132
+b271a,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,290,128
+bab3a,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,291,231
+e428c,12,retention,dev,yes,new,small,yes,no,yes,yes,pass,caught,,346,111
